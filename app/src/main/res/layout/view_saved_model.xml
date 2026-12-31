@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.App.ModelPicker.CardInset">
     <LinearLayout
         android:id="@+id/model_picker_card"
@@ -26,22 +27,65 @@
                 android:id="@+id/model_picker_model_name"
                 style="@style/Widget.App.ModelPicker.ModelName" />
 
-            <LinearLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/model_picker_model_subtitle"
                 style="@style/Widget.App.ModelPicker.SubtitleLine">
 
+                <!-- Cap long endpoint names without reserving empty space for short ones. -->
+                <androidx.constraintlayout.widget.Guideline
+                    android:id="@+id/model_picker_profile_limit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    app:layout_constraintGuide_percent="0.42" />
+
                 <TextView
                     android:id="@+id/model_picker_profile"
-                    style="@style/Widget.App.ModelPicker.ProfileName" />
+                    style="@style/Widget.App.ModelPicker.SubtitleText"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/model_picker_profile_limit"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
 
-                <TextView
-                    android:id="@+id/model_picker_route"
-                    style="@style/Widget.App.ModelPicker.SubtitleText" />
+                <LinearLayout
+                    android:id="@+id/model_picker_provider_line"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    app:layout_constraintStart_toEndOf="@id/model_picker_profile"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent">
 
-                <TextView
-                    android:id="@+id/model_picker_provider_dropdown"
-                    style="@style/Widget.App.ModelPicker.ProviderDropdown" />
-            </LinearLayout>
+                    <TextView
+                        android:id="@+id/model_picker_separator"
+                        style="@style/Widget.App.ModelPicker.SubtitleText" />
+
+                    <TextView
+                        android:id="@+id/model_picker_route"
+                        style="@style/Widget.App.ModelPicker.SubtitleText" />
+
+                    <TextView
+                        android:id="@+id/model_picker_provider_dropdown"
+                        style="@style/Widget.App.ModelPicker.ProviderDropdown"
+                        android:layout_marginStart="0dp" />
+                    <FrameLayout
+                        android:id="@+id/favorite_provider_slot"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.4"
+                        android:visibility="gone">
+                        <TextView
+                            android:id="@+id/favorite_provider_dropdown"
+                            style="@style/Widget.App.ModelPicker.FavoriteProvider" />
+                    </FrameLayout>
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
 
         <ImageView
@@ -58,16 +102,17 @@
 
         <ImageButton
             android:id="@id/btn_reasoning_settings"
-            style="@style/Widget.App.ModelPicker.Action"
+            style="@style/Widget.App.ModelPicker.Action.FullHeight"
             android:src="@drawable/ic_lightbulb"
             android:contentDescription="@string/reasoning_settings_bulb_desc" />
 
         <FrameLayout
             android:id="@+id/model_picker_routing_frame"
-            style="@style/Widget.App.ModelPicker.RoutingFrame">
+            style="@style/Widget.App.ModelPicker.RoutingFrame"
+            android:layout_height="match_parent">
             <ImageButton
                 android:id="@id/btn_routing_settings"
-                style="@style/Widget.App.ModelPicker.Action"
+                style="@style/Widget.App.ModelPicker.Action.FullHeight"
                 android:src="@drawable/ic_settings_outline" />
         </FrameLayout>
 

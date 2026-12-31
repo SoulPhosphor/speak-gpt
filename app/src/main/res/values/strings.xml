@@ -432,10 +432,10 @@
     <string name="endpoint_provider_discovery_path_title">Provider Discovery Path</string>
     <string name="endpoint_provider_discovery_path_subtitle">Only change this if using a custom API proxy.</string>
     <string name="endpoint_provider_discovery_path_hint_openrouter">/models/{model}/endpoints</string>
-    <string name="choose_provider_intro">Here you can select preferred model provider. Saving settings here will automatically favorite this model. Unfavoriting it will clear your custom routing preferences.</string>
+    <string name="choose_provider_intro">Choose how requests for this model are routed. You can exclude providers in any routing mode.</string>
     <string name="choose_provider_routing_title">Select Preferred Routing Type:</string>
     <string name="choose_provider_routing_picker_title">Select Preferred Routing Type</string>
-    <string name="choose_provider_routing_subtext">Automatic will allow the API service provider to choose for you. This may result in different providers each turn.\n\nPreferred will use this provider whenever possible, while keeping automatic backups active to prevent downtime.\n\nOnly guarantees you will only receive your selected provider. If your chosen provider is having issues, you can change your preferred routing type in the Summoning Circle on each chat.</string>
+    <string name="choose_provider_routing_subtext">With automatic routing, OpenRouter chooses an eligible provider. With preferred routing, it tries your providers in order. With only routing, each request goes to the selected provider. You can control automatic switching in model settings.</string>
     <string name="choose_provider_routing_automatic">Automatic</string>
     <string name="choose_provider_routing_preferred">Preferred</string>
     <string name="choose_provider_routing_only">Only</string>
@@ -484,7 +484,7 @@
     <string name="provider_unavailable_warning">One or more saved providers are no longer available for this model.</string>
     <string name="provider_only_mode_error">Choose an available provider or change the routing mode.</string>
     <string name="provider_no_preferred_title">No Available Preferred Providers</string>
-    <string name="provider_no_preferred_message">None of the selected preferred providers are currently available. Choose an available provider, allow fallbacks, or change the routing mode.</string>
+    <string name="provider_no_preferred_message">None of the selected preferred providers are currently available. Choose an available provider or change the routing mode.</string>
     <string name="provider_ignore_desc">Ignore %1$s</string>
     <string name="provider_remove_desc">Remove %1$s</string>
     <string name="provider_filter_quant_any">Any</string>
@@ -4638,6 +4638,7 @@
     <string name="model_picker_title">Select AI Model</string>
     <string name="summarizer_model_picker_title">Select Summarizer Model</string>
     <string name="memory_scanner_model_picker_title">Select Memory Scanner Model</string>
+    <string name="model_picker_clear_search">Clear Search</string>
     <string name="model_picker_search">Search models or providers</string>
     <string name="model_picker_recent">Recent</string>
     <string name="model_picker_favorite">Favorite</string>
@@ -4666,11 +4667,13 @@
     <string name="model_picker_thinking_indicator_hint">A light bulb will be shown next to models that have extended thinking available.</string>
     <string name="model_picker_auto_switch_title">Automatically Switch to Next Provider</string>
     <string name="model_picker_auto_switch_global_hint">Changes the default setting for when a provider is unavailable during a chat, client will automatically switch to the next available provider.</string>
-    <string name="model_picker_auto_switch_profile_hint">If your active provider is unavailable during a chat, the client switches to the next provider in your backup provider list for the rest of that chat. Drag backup providers below to set the fallback order.</string>
-    <string name="model_picker_auto_switch_preferred_hint">Steps through your preferred providers when one is unavailable, and falls back to Automatic routing if all of them fail (because Allow Other Providers if Preferred Fail is on).</string>
-    <string name="model_picker_auto_switch_preferred_strict_hint">Steps through your preferred providers when one is unavailable, then stops with an error if all of them fail (because Allow Other Providers if Preferred Fail is off).</string>
-    <string name="model_profile_retry_preferred_title">Retry Preferred Each Turn</string>
-    <string name="model_profile_retry_preferred_hint">When turned on, if your top preferred provider fails, the client tries it again on the next turn to see if it\'s available. When turned off, the chat keeps using the last working provider.</string>
+    <string name="model_profile_primary_title">Primary Providers</string>
+    <string name="model_profile_primary_hint">In only mode, you can select any provider in this list. If automatic switching is on, the client tries the next provider below the one in use. Long press the six dots and drag to change the order.</string>
+    <string name="model_profile_preferred_title">Preferred Providers</string>
+    <string name="model_profile_preferred_hint">Long press the six dots and drag providers into the order you want them tried. If automatic switching is on and none of your preferred providers work, OpenRouter can try other eligible providers. This chat prioritizes the last working provider for the rest of the day.</string>
+    <string name="model_profile_excluded_title">Excluded Providers</string>
+    <string name="model_profile_excluded_hint">The client will not send requests to the following providers.</string>
+    <string name="model_profile_exclusion_conflict">Remove the provider from your active list before excluding it.</string>
     <string name="model_picker_default_routing_title">Default Routing Setting</string>
     <string name="model_picker_default_routing_hint">When selecting a new provider, this setting will be pre-selected for your routing preference.</string>
     <string name="quick_edit_model_profile_desc">Edit AI model profile</string>
@@ -4681,10 +4684,7 @@
     <string name="model_profile_service_tiers_label">Service Tiers</string>
     <string name="model_profile_providers_section">Provider Routing</string>
     <string name="model_profile_routing_type_title">Routing Type</string>
-    <string name="model_profile_routing_type_hint">To change this, edit it in the provider screen.</string>
     <string name="model_profile_provider_list_title">Provider List</string>
-    <string name="model_profile_backup_providers_title">Add Backup Provider Preferences</string>
-    <string name="model_profile_backup_providers_hint">These providers will be available in your dropdowns as alternatives for Only-style routing.\n\nIf the alternative provider toggle is turned on, they will serve as the list for the client to cycle through to find a new working provider.</string>
     <string name="model_profile_add_provider">Add Provider</string>
     <string name="model_profile_clear_unavailable_providers">Clear Unavailable Providers</string>
     <string name="model_profile_clear_unavailable_title">Clear Unavailable Providers?</string>
@@ -4701,6 +4701,7 @@
     <string name="provider_auto_switch_warning_desc">Provider Switched Notice</string>
     <string name="model_picker_model_settings">Model Settings</string>
     <string name="model_picker_provider_desc">Provider for %1$s</string>
+    <string name="quick_save_profile">Save Profile</string>
     <string name="quick_save_parameters_favorite">Save Parameters to Favorite Model Settings</string>
     <string name="quick_save_parameters_recent">Save Parameters to Recent Model Settings</string>
     <string name="quick_save_parameters_saved">Saved %1$s New Parameters</string>

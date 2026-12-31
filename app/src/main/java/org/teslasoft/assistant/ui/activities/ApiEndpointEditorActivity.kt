@@ -23,14 +23,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
-import android.view.WindowInsets
-import android.widget.ArrayAdapter
 import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.widget.ListPopupWindow
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toDrawable
@@ -47,8 +42,6 @@ import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.EndpointCapabilityCachePolicy
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
-import org.teslasoft.assistant.preferences.includes.ImageCapability
-import org.teslasoft.assistant.preferences.includes.ImageCapabilityStore
 import org.teslasoft.assistant.theme.ThemeManager
 import org.teslasoft.assistant.ui.util.DiscardChangesDialog
 import org.teslasoft.assistant.ui.widgets.SamplingParameterControl
@@ -151,20 +144,10 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
     /** True while the field shows the star mask rather than a real/edited value. */
     private var apiKeyMasked: Boolean = false
 
-    private var imageCapabilityHeader: LinearLayout? = null
-    private var imageCapabilityChevron: ImageView? = null
-    private var imageCapabilityBody: LinearLayout? = null
-    private var imageCapabilityEmpty: TextView? = null
-    private var imageCapabilityRows: LinearLayout? = null
-    private var btnClearImageCapability: MaterialButton? = null
-    private var imageCapabilityExpanded: Boolean = false
     private var currentCapabilityJson: String = ""
     private var currentPdfCapabilityJson: String = ""
 
-    /** Learned tool capability (image-generation-rebuild-plan.md §8);
-     *  cleared here so a provider upgrade is never treated as permanent. */
     private var currentToolCapabilityJson: String = ""
-    private var btnClearToolCapability: MaterialButton? = null
 
     /** Learned reasoning capability (chat-redesign-plan.md §7.7). Not edited on
      *  this screen; carried through save so editing a profile never wipes the
@@ -237,13 +220,6 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         sliderPresencePenalty = findViewById(R.id.slider_presence_penalty)
         rowStreaming = findViewById(R.id.row_streaming)
         checkStreaming = findViewById(R.id.check_streaming)
-        imageCapabilityHeader = findViewById(R.id.image_capability_header)
-        imageCapabilityChevron = findViewById(R.id.image_capability_chevron)
-        imageCapabilityBody = findViewById(R.id.image_capability_body)
-        imageCapabilityEmpty = findViewById(R.id.image_capability_empty)
-        imageCapabilityRows = findViewById(R.id.image_capability_rows)
-        btnClearImageCapability = findViewById(R.id.btn_clear_image_capability)
-        btnClearToolCapability = findViewById(R.id.btn_clear_tool_capability)
     }
 
     @Suppress("DEPRECATION")
@@ -354,9 +330,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
 
         currentCapabilityJson = endpoint.imageCapabilityByModel
         currentPdfCapabilityJson = endpoint.pdfCapabilityByModel
-        populateCapabilitySection()
         currentToolCapabilityJson = endpoint.toolCapabilityByModel
-        refreshToolCapabilityReset()
         currentReasoningCapabilityJson = endpoint.reasoningCapabilityByModel
         currentReasoningRejectedJson = endpoint.reasoningRejectedLevelsByModel
 
@@ -385,10 +359,6 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         }
 
         initFloatingLabels()
-
-        imageCapabilityHeader?.setOnClickListener { toggleCapabilitySection() }
-        btnClearImageCapability?.setOnClickListener { confirmClearCapability() }
-        btnClearToolCapability?.setOnClickListener { confirmClearToolCapability() }
 
         // Tap the key field: drop the star mask so the user gets a blank cursor.
         // If they then leave it blank, re-mask so the stored key is still shown.
@@ -791,168 +761,5 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
             Configuration.UI_MODE_NIGHT_UNDEFINED -> false
             else -> false
         }
-    }
-
-    /* ---------- Image capability section ---------- */
-
-    private fun toggleCapabilitySection() {
-        imageCapabilityExpanded = !imageCapabilityExpanded
-        imageCapabilityChevron?.rotation = if (imageCapabilityExpanded) 180f else 0f
-        imageCapabilityBody?.visibility = if (imageCapabilityExpanded) View.VISIBLE else View.GONE
-    }
-
-    private fun populateCapabilitySection() {
-        val entries = ImageCapabilityStore.entries(currentCapabilityJson)
-        imageCapabilityRows?.removeAllViews()
-        if (entries.isEmpty()) {
-            imageCapabilityEmpty?.visibility = View.VISIBLE
-            imageCapabilityRows?.visibility = View.GONE
-            btnClearImageCapability?.visibility = View.GONE
-        } else {
-            imageCapabilityEmpty?.visibility = View.GONE
-            imageCapabilityRows?.visibility = View.VISIBLE
-            btnClearImageCapability?.visibility = View.VISIBLE
-            for ((modelId, capability) in entries) {
-                addCapabilityRow(modelId, capability)
-            }
-        }
-    }
-
-    private fun addCapabilityRow(modelId: String, capability: ImageCapability) {
-        val dp = resources.displayMetrics.density
-        val row = LinearLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (4 * dp).toInt() }
-            orientation = LinearLayout.HORIZONTAL
-            gravity = android.view.Gravity.CENTER_VERTICAL
-        }
-        val label = TextView(this, null, 0, R.style.Widget_App_Dropdown_Label).apply {
-            text = imageCapabilityDisplayLabel(modelId)
-        }
-        val value = TextView(this, null, 0, R.style.Widget_App_Dropdown_Value).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
-            ).apply { marginStart = (8 * dp).toInt() }
-            text = capabilityLabel(capability)
-            tag = modelId
-            setOnClickListener { showCapabilityDropdown(this, modelId) }
-        }
-        row.addView(label)
-        row.addView(value)
-        imageCapabilityRows?.addView(row)
-    }
-
-    /** Internal metadata/route keys stay editable without leaking their storage
-     * syntax into the endpoint screen. Legacy plain model keys remain unchanged. */
-    private fun imageCapabilityDisplayLabel(storageKey: String): String {
-        if (storageKey.startsWith("@metadata:")) {
-            return storageKey.removePrefix("@metadata:")
-        }
-        if (storageKey.startsWith("@learned:")) {
-            val parts = storageKey.removePrefix("@learned:").split('|')
-            if (parts.size >= 7) {
-                val model = parts[4]
-                val route = parts[5]
-                    .removePrefix("only:")
-                    .takeUnless { it == "direct" || it == "routed" }
-                return if (route.isNullOrBlank()) model else "$model — $route"
-            }
-        }
-        return storageKey
-    }
-
-    private fun capabilityLabel(capability: ImageCapability): String = when (capability) {
-        ImageCapability.UNKNOWN -> getString(R.string.image_capability_state_unknown)
-        ImageCapability.SUPPORTED -> getString(R.string.image_capability_state_supported)
-        ImageCapability.UNSUPPORTED -> getString(R.string.image_capability_state_unsupported)
-    }
-
-    private val capabilityOptions = arrayOf(
-        ImageCapability.UNKNOWN,
-        ImageCapability.SUPPORTED,
-        ImageCapability.UNSUPPORTED
-    )
-
-    private fun showCapabilityDropdown(anchor: View, modelId: String) {
-        if (isFinishing) return
-        val labels = capabilityOptions.map { capabilityLabel(it) }
-        val popup = ListPopupWindow(this)
-        popup.anchorView = anchor
-        popup.isModal = true
-        popup.width = anchor.width
-        popup.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, labels))
-        popup.setOnItemClickListener { _, _, position, _ ->
-            popup.dismiss()
-            val chosen = capabilityOptions[position]
-            currentCapabilityJson = ImageCapabilityStore.set(currentCapabilityJson, modelId, chosen)
-            populateCapabilitySection()
-        }
-        popup.show()
-    }
-
-    /* ---------- Tool capability reset (plan §8) ---------- */
-
-    private fun refreshToolCapabilityReset() {
-        btnClearToolCapability?.visibility =
-            if (org.teslasoft.assistant.imagegen.ToolCapabilityStore.isEmpty(currentToolCapabilityJson)) {
-                View.GONE
-            } else {
-                View.VISIBLE
-            }
-    }
-
-    private fun confirmClearToolCapability() {
-        val actionsView = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
-
-        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.tool_capability_clear_confirm_title)
-            .setMessage(R.string.tool_capability_clear_confirm_body)
-            .setView(actionsView)
-            .create()
-
-        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
-            setText(R.string.image_capability_clear_confirm_button)
-            setOnClickListener {
-                dialog.dismiss()
-                currentToolCapabilityJson =
-                    org.teslasoft.assistant.imagegen.ToolCapabilityStore.clear()
-                refreshToolCapabilityReset()
-            }
-        }
-
-        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
-            setText(R.string.btn_cancel)
-            setOnClickListener { dialog.dismiss() }
-        }
-
-        dialog.show()
-    }
-
-    private fun confirmClearCapability() {
-        val actionsView = layoutInflater.inflate(R.layout.dialog_two_actions_cancel_first, null)
-
-        val dialog = MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(R.string.image_capability_clear_confirm_title)
-            .setMessage(R.string.image_capability_clear_confirm_body)
-            .setView(actionsView)
-            .create()
-
-        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_primary_action).apply {
-            setText(R.string.image_capability_clear_confirm_button)
-            setOnClickListener {
-                dialog.dismiss()
-                currentCapabilityJson = ImageCapabilityStore.clear()
-                populateCapabilitySection()
-            }
-        }
-
-        actionsView.findViewById<MaterialButton>(R.id.btn_dialog_destructive_action).apply {
-            setText(R.string.btn_cancel)
-            setOnClickListener { dialog.dismiss() }
-        }
-
-        dialog.show()
     }
 }

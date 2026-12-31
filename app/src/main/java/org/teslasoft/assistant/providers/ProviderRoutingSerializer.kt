@@ -53,6 +53,7 @@ object ProviderRoutingSerializer {
             }
             decision.order.isNotEmpty() -> {
                 obj.add("order", jsonArrayOf(decision.order))
+                if (!decision.allowFallbacks) obj.add("only", jsonArrayOf(decision.order))
                 obj.addProperty("allow_fallbacks", decision.allowFallbacks)
             }
         }

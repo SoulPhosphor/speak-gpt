@@ -41,6 +41,17 @@
             android:inputType="text"
             android:imeOptions="actionSearch"
             app:layout_constraintStart_toEndOf="@id/model_picker_search_icon"
+            app:layout_constraintEnd_toStartOf="@+id/model_picker_clear_search"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+        <ImageButton
+            android:id="@id/model_picker_clear_search"
+            style="@style/Widget.App.Bookmark.Action"
+            android:src="@drawable/ic_close"
+            android:tint="?attr/appSubtleTextColor"
+            android:contentDescription="@string/model_picker_clear_search"
+            android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent" />

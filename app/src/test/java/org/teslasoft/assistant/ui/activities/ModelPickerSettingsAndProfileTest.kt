@@ -289,7 +289,7 @@ class ModelPickerSettingsAndProfileTest {
                 return list.adapter.getView(0, null, list).also { root.addView(it) }
             }
             val first = bind()
-            first.findViewById<View>(R.id.model_picker_provider_dropdown).performClick()
+            first.findViewById<View>(R.id.favorite_provider_dropdown).performClick()
             val popup = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
             popup.menu.performIdentifierAction(popup.menu.getItem(0).itemId, 0)
             popup.dismiss()
@@ -297,7 +297,7 @@ class ModelPickerSettingsAndProfileTest {
             assertTrue(results.isEmpty())
             assertTrue(picker.requireDialog().isShowing)
             val refreshed = bind()
-            assertTrue(refreshed.findViewById<TextView>(R.id.model_picker_provider_dropdown)
+            assertTrue(refreshed.findViewById<TextView>(R.id.favorite_provider_dropdown)
                 .text.toString().contains("crusoe", ignoreCase = true))
             refreshed.findViewById<View>(R.id.model_picker_card).performClick()
             assertEquals(listOf("test-model"), results)
@@ -335,8 +335,8 @@ class ModelPickerSettingsAndProfileTest {
             adapter.submit(listOf(onlyRow), "", SavedModelPickerAdapter.Source.FAVORITES)
             val favorite = adapter.getView(0, null, root)
             root.addView(favorite)
-            val pill = favorite.findViewById<View>(R.id.model_picker_provider_dropdown)
-            assertEquals(View.VISIBLE, pill.visibility)
+            val pill = favorite.findViewById<View>(R.id.favorite_provider_dropdown)
+            assertEquals(View.VISIBLE, favorite.findViewById<View>(R.id.favorite_provider_slot).visibility)
             pill.performClick()
             val choices = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
             assertEquals(1, choices.menu.size())
@@ -347,7 +347,7 @@ class ModelPickerSettingsAndProfileTest {
             adapter.submit(listOf(onlyRow.copy(providerOptions = listOf("deepinfra"),
                 providerNames = listOf("DeepInfra"))), "", SavedModelPickerAdapter.Source.FAVORITES)
             adapter.getView(0, favorite, root)
-            assertEquals(View.GONE, pill.visibility)
+            assertEquals(View.GONE, favorite.findViewById<View>(R.id.favorite_provider_slot).visibility)
 
             fun tap(source: SavedModelPickerAdapter.Source, saved: Boolean, pinned: Boolean, label: Int, expected: String) {
                 val row = SavedModelPickerAdapter.Row(settings, "Profile", "", false, index, saved, pinned)
@@ -516,7 +516,7 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun favoriteModelProfileShowsDragHandlesOnlyWhenAutoSwitchOnAndIsolatesDedicatedScopes() {
+    fun favoriteModelProfileShowsDragHandlesWithMultipleProvidersAndIsolatesDedicatedScopes() {
         val context = RuntimeEnvironment.getApplication()
         val capJson = org.teslasoft.assistant.reasoning.ReasoningCapabilityStore.setAll(
             null,
@@ -590,11 +590,11 @@ class ModelPickerSettingsAndProfileTest {
             val autoSwitch = activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider)
             assertFalse(autoSwitch.isChecked)
             assertEquals(
-                View.GONE,
+                View.VISIBLE,
                 recycler.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btn_drag_provider).visibility
             )
 
-            // Turning auto-switch ON reveals drag handles.
+            // Turning auto-switch ON retains drag handles.
             autoSwitch.isChecked = true
             recycler.measure(
                 View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
@@ -696,15 +696,12 @@ class ModelPickerSettingsAndProfileTest {
         val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
         try {
             val activity = owner.get()
-            // Active Only provider is separated above the backup list and non-draggable.
-            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_only_provider).visibility)
-            assertEquals("anthropic", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
+            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.profile_ordered_providers).visibility)
             assertEquals(
-                activity.getString(R.string.model_profile_backup_providers_title),
+                activity.getString(R.string.model_profile_primary_title),
                 activity.findViewById<TextView>(R.id.text_provider_list_title).text.toString()
             )
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.text_provider_list_hint).visibility)
-            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
 
             val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
             fun layoutRecycler() {
@@ -715,16 +712,14 @@ class ModelPickerSettingsAndProfileTest {
                 recycler.layout(0, 0, 1080, 1000)
             }
             layoutRecycler()
-            assertEquals(2, recycler.adapter?.itemCount)
+            assertEquals(3, recycler.adapter?.itemCount)
 
-            // Drag move updates backup list order without disturbing the active Only provider.
             assertTrue(activity.moveProvider(0, 1))
             activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = false
             layoutRecycler()
-            val firstBackup = recycler.findViewHolderForAdapterPosition(0)!!
+            val firstProvider = recycler.findViewHolderForAdapterPosition(0)!!
                 .itemView.findViewById<TextView>(R.id.text_provider_name).text.toString()
-            assertEquals("deepinfra", firstBackup.lowercase())
-            assertEquals("anthropic", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
+            assertEquals("together", firstProvider.lowercase())
 
             // Restore Defaults resets parameters without erasing unsaved provider/auto-switch dirty state.
             assertTrue(activity.hasUnsavedChanges())
@@ -768,15 +763,11 @@ class ModelPickerSettingsAndProfileTest {
                 activity.findViewById<TextView>(R.id.text_routing_type).text.toString()
             )
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_auto_switch_provider).visibility)
-            assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
-            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_only_provider).visibility)
             assertEquals(
-                activity.getString(R.string.model_profile_provider_list_title),
+                activity.getString(R.string.model_profile_preferred_title),
                 activity.findViewById<TextView>(R.id.text_provider_list_title).text.toString()
             )
 
-            val retrySwitch = activity.findViewById<MaterialSwitch>(R.id.switch_retry_preferred)
-            assertFalse(retrySwitch.isChecked)
 
             // Drag handles stay visible in Preferred mode even with auto-switch OFF.
             val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
@@ -790,9 +781,9 @@ class ModelPickerSettingsAndProfileTest {
                 recycler.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btn_drag_provider).visibility
             )
 
-            retrySwitch.isChecked = true
+            activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = true
             activity.findViewById<View>(R.id.btn_save).performClick()
-            assertEquals(true, chatFavs.getFavorite("claude-sonnet", "or-ep")?.retryPreferredEachTurn)
+            assertEquals(true, chatFavs.getFavorite("claude-sonnet", "or-ep")?.autoSwitchProvider)
         } finally {
             owner.pause().stop().destroy()
         }
@@ -852,7 +843,6 @@ class ModelPickerSettingsAndProfileTest {
             assertEquals("OpenRouter", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
             assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.section_providers).visibility)
             assertEquals(View.GONE, activity.findViewById<View>(R.id.row_auto_switch_provider).visibility)
-            assertEquals(View.GONE, activity.findViewById<View>(R.id.row_retry_preferred).visibility)
 
             activity.switchEndpoint(google)
             assertEquals("Google AI Studio", activity.findViewById<TextView>(R.id.dropdown_api_endpoint_profile).text.toString())
@@ -975,7 +965,7 @@ class ModelPickerSettingsAndProfileTest {
             assertEquals(listOf("anthropic"), childIntent.getStringArrayListExtra(ChooseProviderActivity.EXTRA_DRAFT_PROVIDER_ORDER))
             assertEquals(listOf("anthropic"), childIntent.getStringArrayListExtra(ChooseProviderActivity.EXTRA_DRAFT_FAVORITE_PROVIDERS))
             assertEquals(listOf("bad-prov"), childIntent.getStringArrayListExtra(ChooseProviderActivity.EXTRA_DRAFT_IGNORED_PROVIDERS))
-            assertFalse(childIntent.getBooleanExtra(ChooseProviderActivity.EXTRA_DRAFT_ALLOW_FALLBACKS, true))
+            assertTrue(childIntent.getBooleanExtra(ChooseProviderActivity.EXTRA_DRAFT_ALLOW_FALLBACKS, true))
 
             // Saving ChooseProviderActivity with no further edits must not re-add "together".
             val unchangedResult = android.content.Intent()
@@ -989,13 +979,13 @@ class ModelPickerSettingsAndProfileTest {
             activity.applyChooseProviderResult(unchangedResult)
             assertEquals(1, recycler.adapter?.itemCount)
 
-            // Starring a new provider via the child ⋮ menu (without checking it in orderList) updates the draft
+            // Adding a provider to the preferred order updates the draft
             // without writing to storage until the profile itself is saved.
             val starredResult = android.content.Intent()
                 .putExtra(ChooseProviderActivity.EXTRA_MODEL, "claude-sonnet")
                 .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "or-ep")
                 .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_PREFERRED)
-                .putStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER, arrayListOf("anthropic"))
+                .putStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER, arrayListOf("anthropic", "fireworks"))
                 .putStringArrayListExtra(ChooseProviderActivity.EXTRA_IGNORED_PROVIDERS, arrayListOf("bad-prov"))
                 .putExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, false)
                 .putStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS, arrayListOf("anthropic", "fireworks"))
@@ -1236,7 +1226,49 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun onlyModeAddProviderAppendsBackupWithoutOverwritingActiveOnlyProvider() {
+    fun onlyIsRememberedAfterSaveWithoutCopyingProvidersAcrossModelsOrEndpoints() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        for (id in listOf("remember-a", "remember-b")) {
+            endpoints.setApiEndpointDefinition(ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "",
+                id = id, identity = ApiEndpointObject.IDENTITY_OPENROUTER))
+        }
+        fun open(model: String, endpoint: String) = Robolectric.buildActivity(
+            FavoriteModelProfileActivity::class.java,
+            FavoriteModelProfileActivity.createIntent(context, model, endpoint, "")
+        ).setup()
+        val first = open("one", "remember-a")
+        try {
+            val activity = first.get()
+            val mode = activity.findViewById<TextView>(R.id.text_routing_type)
+            assertEquals(activity.getString(R.string.choose_provider_routing_automatic), mode.text.toString())
+            activity.selectRoutingMode(FavoriteModelObject.ROUTING_ONLY)
+            assertEquals(0, activity.findViewById<RecyclerView>(R.id.list_profile_providers).adapter?.itemCount)
+            assertTrue(activity.applyChooseProviderResult(android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "one")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "remember-a")
+                .putExtra(ChooseProviderActivity.EXTRA_ADD_TO_PROFILE, true)
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_ONLY)
+                .putExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER, "anthropic")))
+            activity.findViewById<View>(R.id.btn_save).performClick()
+        } finally {
+            first.pause().stop().destroy()
+        }
+        for ((id, label) in listOf("remember-a" to R.string.choose_provider_routing_only,
+            "remember-b" to R.string.choose_provider_routing_automatic)) {
+            val next = open("two", id)
+            try {
+                val activity = next.get()
+                assertEquals(activity.getString(label), activity.findViewById<TextView>(R.id.text_routing_type).text.toString())
+                assertEquals(0, activity.findViewById<RecyclerView>(R.id.list_profile_providers).adapter?.itemCount)
+            } finally {
+                next.pause().stop().destroy()
+            }
+        }
+    }
+
+    @Test
+    fun onlyModeAddProviderAppendsWithoutOverwritingFirstProvider() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -1272,10 +1304,8 @@ class ModelPickerSettingsAndProfileTest {
                 .putStringArrayListExtra(ChooseProviderActivity.EXTRA_ADDED_PROVIDERS, arrayListOf("crusoe"))
             assertTrue(activity.applyChooseProviderResult(addBackupResult))
 
-            // Active Only provider remains "deepinfra", while "crusoe" appears in backup list.
-            assertEquals("deepinfra", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
             val recycler = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
-            assertEquals(1, recycler.adapter?.itemCount)
+            assertEquals(2, recycler.adapter?.itemCount)
 
             activity.findViewById<View>(R.id.btn_save).performClick()
             val saved = chatFavs.getFavorite("claude-sonnet", "or-ep")!!
@@ -1304,7 +1334,7 @@ class ModelPickerSettingsAndProfileTest {
                 modelId = "claude-sonnet",
                 endpointId = "or-ep",
                 routingType = FavoriteModelObject.ROUTING_PREFERRED,
-                providerOrder = listOf("anthropic", "together"),
+                providerOrder = listOf("anthropic", "together", "fireworks"),
                 favoriteProviders = listOf("anthropic", "together", "fireworks")
             )
         )
@@ -1375,7 +1405,6 @@ class ModelPickerSettingsAndProfileTest {
         try {
             val activity = owner.get()
             activity.findViewById<MaterialSwitch>(R.id.switch_auto_switch_provider).isChecked = true
-            activity.findViewById<MaterialSwitch>(R.id.switch_retry_preferred).isChecked = true
             activity.findViewById<View>(R.id.btn_save).performClick()
         } finally {
             owner.pause().stop().destroy()
@@ -1390,7 +1419,7 @@ class ModelPickerSettingsAndProfileTest {
         )!!
         assertEquals(FavoriteModelObject.ROUTING_PREFERRED, effective.routingType)
         assertEquals(true, effective.autoSwitchProvider)
-        assertEquals(true, effective.retryPreferredEachTurn)
+        assertNull(effective.retryPreferredEachTurn)
         assertEquals(
             listOf("deepinfra", "crusoe"),
             org.teslasoft.assistant.preferences.ChatModelRouting.favoriteProviders(context, "or-ep", "non-fav-model")
@@ -1398,7 +1427,7 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun retryPreferredEachTurnResetsBackToTopPreferredAfterAutoSwitchCompletes() {
+    fun legacyRetryFlagKeepsWorkingPreferredProviderAfterSwitch() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -1512,7 +1541,7 @@ class ModelPickerSettingsAndProfileTest {
             context, chatPrefs, "or-ep", "claude-sonnet"
         )!!
         assertEquals(FavoriteModelObject.ROUTING_PREFERRED, nextTurnEffective.routingType)
-        assertEquals(listOf("anthropic", "together"), nextTurnEffective.providerOrder)
+        assertEquals(listOf("together", "anthropic"), nextTurnEffective.providerOrder)
     }
 
     @Test
@@ -1830,7 +1859,7 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun preferredAutoSwitchWithAllowFallbacksOffStopsWithErrorAndNeverUsesAutomaticOrUnlisted() {
+    fun disabledPreferredSwitchStopsAfterOneFailedRequest() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -1849,7 +1878,7 @@ class ModelPickerSettingsAndProfileTest {
                 allowFallbacks = false,
                 providerOrder = listOf("anthropic", "together"),
                 favoriteProviders = listOf("anthropic", "together", "fireworks"),
-                autoSwitchProvider = true
+                autoSwitchProvider = false
             )
         )
 
@@ -1936,10 +1965,10 @@ class ModelPickerSettingsAndProfileTest {
         }
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
-        assertTrue("Expected error after both explicit preferred providers failed", failed.isCompleted)
-        // Tried only "anthropic" and "together" — never "fireworks" and never Automatic mode.
-        assertEquals(2, attempts.get())
-        assertEquals(listOf(false, false), seenAllowFallbacks)
+        assertTrue("Expected error after the initial request failed", failed.isCompleted)
+        // With switching off the client must stop after the first request.
+        assertEquals(1, attempts.get())
+        assertEquals(listOf(false), seenAllowFallbacks)
         val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "claude-sonnet"
         )!!
@@ -1949,7 +1978,7 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun nonFavoriteAllowFallbacksOffPreservesAutoSwitchAcrossProviderPickerSaveAndShowsStrictHintInProfile() {
+    fun preferredAutoSwitchControlsFallbacksAcrossProviderPickerAndProfileSave() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -1978,7 +2007,7 @@ class ModelPickerSettingsAndProfileTest {
                 autoSwitchProvider = true
             )
         )
-        // Provider Picker then turns Allow Other Providers if Preferred Fail OFF (without carrying autoSwitchProvider).
+        // A picker save without an explicit switch must retain the profile setting.
         org.teslasoft.assistant.preferences.ChatModelRouting.save(
             context,
             chatPrefs,
@@ -1995,20 +2024,19 @@ class ModelPickerSettingsAndProfileTest {
         val effective = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "non-fav-pref"
         )!!
-        assertFalse(effective.allowFallbacks)
+        assertTrue(effective.allowFallbacks)
         assertEquals(true, effective.autoSwitchProvider)
 
-        // Reopening FavoriteModelProfileActivity for this non-favorite model reflects allowFallbacks = false
-        // and displays the strict Preferred auto-switch explanation.
+        // Reopening FavoriteModelProfileActivity for this non-favorite model reflects automatic switching
+        // and displays the preferred auto-switch explanation.
         val intent = FavoriteModelProfileActivity.createIntent(context, "non-fav-pref", "or-ep", chatId)
         val owner = Robolectric.buildActivity(FavoriteModelProfileActivity::class.java, intent).setup()
         try {
             val activity = owner.get()
             assertEquals(
-                activity.getString(R.string.model_picker_auto_switch_preferred_strict_hint),
-                activity.findViewById<TextView>(R.id.text_auto_switch_hint).text.toString()
+                activity.getString(R.string.model_profile_preferred_hint),
+                activity.findViewById<TextView>(R.id.text_provider_list_hint).text.toString()
             )
-            // Saving profile without changing providers preserves allowFallbacks = false.
             activity.findViewById<View>(R.id.btn_save).performClick()
         } finally {
             owner.pause().stop().destroy()
@@ -2017,7 +2045,7 @@ class ModelPickerSettingsAndProfileTest {
         val afterSave = org.teslasoft.assistant.preferences.ChatModelRouting.effective(
             context, chatPrefs, "or-ep", "non-fav-pref"
         )!!
-        assertFalse(afterSave.allowFallbacks)
+        assertTrue(afterSave.allowFallbacks)
         assertEquals(true, afterSave.autoSwitchProvider)
     }
 
@@ -2067,14 +2095,17 @@ class ModelPickerSettingsAndProfileTest {
         try {
             val activity = owner.get()
             // Remove the active Only provider on endpoint A (creates Undo snackbar).
-            activity.findViewById<View>(R.id.btn_remove_only_provider).performClick()
+            val list = activity.findViewById<RecyclerView>(R.id.list_profile_providers)
+            list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.AT_MOST))
+            list.layout(0, 0, 1080, 1000)
+            list.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.btn_remove_provider).performClick()
             val undoButton = activity.findViewById<View>(com.google.android.material.R.id.snackbar_action)
             // Switch to endpoint B while snackbar exists, then simulate a late tap on the stale Undo button.
             activity.switchEndpoint(epB)
             undoButton?.performClick()
 
             // Endpoint B's active provider must stay "crusoe", never overwritten with endpoint A's "anthropic".
-            assertEquals("crusoe", activity.findViewById<TextView>(R.id.text_only_provider_name).text.toString().lowercase())
             activity.findViewById<View>(R.id.btn_save).performClick()
             val savedB = chatFavs.getFavorite("claude-sonnet", "or-b")!!
             assertEquals("crusoe", savedB.selectedProvider)
@@ -2238,7 +2269,7 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
-    fun nonFavoriteProfileWithRecentLimitZeroDoesNotReportSavedOrClearDirtyState() {
+    fun nonFavoriteProfileSavesAtMinimumRecentLimit() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
             label = "My OpenRouter",
@@ -2249,7 +2280,7 @@ class ModelPickerSettingsAndProfileTest {
             maxTokens = 4096
         )
         ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
-        RecentModelsPreferences(context, ModelPickerScope.CHAT).setLimit(0)
+        RecentModelsPreferences(context, ModelPickerScope.CHAT).setLimit(1)
 
         val chatId = "chat-recent-limit-zero"
         val chatPrefs = Preferences.getPreferences(context, chatId)
@@ -2264,9 +2295,8 @@ class ModelPickerSettingsAndProfileTest {
             assertTrue(activity.hasUnsavedChanges())
             activity.findViewById<View>(R.id.btn_save).performClick()
 
-            // Persistence is unavailable with Recent limit = 0, so draft stays dirty instead of falsely claiming saved.
-            assertTrue(activity.hasUnsavedChanges())
-            assertNull(FavoriteModelParameters.saved(context, "non-fav-zero", "or-ep"))
+            assertFalse(activity.hasUnsavedChanges())
+            assertTrue(null != FavoriteModelParameters.saved(context, "non-fav-zero", "or-ep"))
         } finally {
             owner.pause().stop().destroy()
         }

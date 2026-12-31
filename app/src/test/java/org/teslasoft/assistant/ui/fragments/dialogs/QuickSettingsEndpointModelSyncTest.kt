@@ -16,7 +16,7 @@ class QuickSettingsEndpointModelSyncTest {
         )
 
         val saved = source.substringAfter("val apiEndpointId = data?.getStringExtra")
-            .substringBefore("/** Return from the Choose Provider")
+            .substringBefore("private fun refreshProfileActions")
         assertTrue(saved.contains("refreshEndpointControls()"))
         assertTrue(!saved.contains("setModel("))
         assertTrue(!saved.contains("applyFavoriteParametersForCurrentModel("))

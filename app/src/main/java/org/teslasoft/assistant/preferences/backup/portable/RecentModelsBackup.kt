@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.FavoriteModelUsage
 import org.json.JSONArray
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.json.JSONObject
@@ -39,7 +40,8 @@ object RecentModelsBackup {
         val models: List<FavoriteModelObject>,
         val providers: List<Triple<String, String, List<String>>>,
         val names: Map<String, String>,
-        val additionOrder: List<ModelIdentity> = emptyList()
+        val additionOrder: List<ModelIdentity> = emptyList(),
+        val favoriteUsage: List<ModelIdentity> = emptyList()
     )
 
     private const val MAX_LIMIT = 99
@@ -47,17 +49,20 @@ object RecentModelsBackup {
     fun capture(context: Context, scope: ModelPickerScope = ModelPickerScope.CHAT): Snapshot {
         val recents = RecentModelsPreferences(context, scope).history()
         val providerStore = RecentOnlyProvidersStore.get(context, scope)
-        return Snapshot(recents.limit, recents.models, providerStore.exportRecents(), providerStore.exportNames(), recents.additionOrder)
+        return Snapshot(recents.limit, recents.models, providerStore.exportRecents(), providerStore.exportNames(), recents.additionOrder,
+            FavoriteModelUsage(context, scope).ordered())
     }
 
     fun apply(context: Context, snapshot: Snapshot, scope: ModelPickerScope = ModelPickerScope.CHAT) {
         RecentModelsPreferences(context, scope).replaceAll(snapshot.limit, snapshot.models, snapshot.additionOrder)
+        FavoriteModelUsage(context, scope).restore(snapshot.favoriteUsage)
         RecentOnlyProvidersStore.get(context, scope).replaceAll(snapshot.providers, snapshot.names)
     }
 
     /** Only entries whose API profile is part of the same data. */
     fun forEndpoints(snapshot: Snapshot, endpointIds: Set<String>): Snapshot = snapshot.copy(
         models = snapshot.models.filter { it.endpointId in endpointIds },
+        favoriteUsage = snapshot.favoriteUsage.filter { it.endpointId in endpointIds },
         additionOrder = snapshot.additionOrder.filter { it.endpointId in endpointIds },
         providers = snapshot.providers.filter { it.first in endpointIds }
     )
@@ -69,7 +74,7 @@ object RecentModelsBackup {
         if (incoming == null) return current
         val models = (current.models + incoming.models)
             .distinctBy { it.endpointId + "\u0000" + it.modelId }
-            .take(current.limit)
+        // Apply the limit after restored favorites have been removed in replaceAll.
         val byModel = LinkedHashMap<Pair<String, String>, List<String>>()
         (current.providers + incoming.providers).forEach { (endpointId, modelId, slugs) ->
             val id = endpointId to modelId
@@ -82,11 +87,15 @@ object RecentModelsBackup {
             incoming.names + current.names,
             (current.additionOrder + incoming.additionOrder).distinct().filter { id ->
                 models.any { it.endpointId == id.endpointId && it.modelId == id.modelId }
-            }
+            },
+            (current.favoriteUsage + incoming.favoriteUsage).distinct()
         )
     }
 
     fun encode(snapshot: Snapshot): JSONObject = JSONObject()
+        .put("favoriteUsage", JSONArray().apply {
+            snapshot.favoriteUsage.forEach { put(JSONObject().put("endpointId", it.endpointId).put("modelId", it.modelId)) }
+        })
         .put("limit", snapshot.limit)
         .put("models", JSONArray().apply { snapshot.models.forEach { put(encodeModel(it)) } })
         .apply {
@@ -105,8 +114,8 @@ object RecentModelsBackup {
 
     /** Null when the section is malformed. */
     fun parse(json: JSONObject): Snapshot? = try {
-        require(json.keys().asSequence().toSet() - "additionOrder" == setOf("limit", "models", "providers", "names"))
-        val limit = json.getInt("limit").also { require(it in 0..MAX_LIMIT) }
+        require(json.keys().asSequence().toSet() - "additionOrder" - "favoriteUsage" == setOf("limit", "models", "providers", "names"))
+        val limit = json.getInt("limit").also { require(it in 0..MAX_LIMIT) }.coerceAtLeast(1)
         val modelsJson = json.getJSONArray("models")
         val models = (0 until modelsJson.length()).map { decodeModel(modelsJson.getJSONObject(it)) }
         val providersJson = json.getJSONArray("providers")
@@ -130,7 +139,12 @@ object RecentModelsBackup {
                 ModelIdentity(model.endpointId, model.modelId)
             }.also { require(it.distinct().size == it.size) }
         } else emptyList()
-        Snapshot(limit, models, providers, names, order)
+        val usage = json.optJSONArray("favoriteUsage") ?: JSONArray()
+        val favorites = List(usage.length()) { index ->
+            val item = usage.getJSONObject(index)
+            ModelIdentity(item.getString("endpointId").also(::requireText), item.getString("modelId").also(::requireText))
+        }
+        Snapshot(limit, models, providers, names, order, favorites.distinct())
     } catch (_: Exception) {
         null
     }
@@ -147,6 +161,8 @@ object RecentModelsBackup {
         .put("showReasoning", model.showReasoning)
         .put("favoriteProviders", JSONArray(model.favoriteProviders))
         .apply {
+            model.autoSwitchProvider?.let { put("autoSwitchProvider", it) }
+            model.retryPreferredEachTurn?.let { put("retryPreferredEachTurn", it) }
             model.streaming?.let { put("streaming", it) }
             model.temperature?.let { put("temperature", it.toDouble()) }
             model.topP?.let { put("topP", it.toDouble()) }
@@ -160,7 +176,7 @@ object RecentModelsBackup {
     private val MODEL_KEYS = setOf(
         "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks", "providerOrder",
         "ignoredProviders", "reasoningEffort", "showReasoning", "favoriteProviders",
-        "streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "serviceTier"
+        "streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "serviceTier", "autoSwitchProvider", "retryPreferredEachTurn"
     )
 
     private fun decodeModel(item: JSONObject): FavoriteModelObject {
@@ -182,6 +198,8 @@ object RecentModelsBackup {
             ignoredProviders = list("ignoredProviders"),
             reasoningEffort = item.getString("reasoningEffort").also(::requireText),
             showReasoning = item.getBoolean("showReasoning"),
+            autoSwitchProvider = if (item.has("autoSwitchProvider")) item.getBoolean("autoSwitchProvider") else null,
+            retryPreferredEachTurn = if (item.has("retryPreferredEachTurn")) item.getBoolean("retryPreferredEachTurn") else null,
             streaming = if (item.has("streaming")) item.getBoolean("streaming") else null,
             temperature = float("temperature"),
             topP = float("topP"),

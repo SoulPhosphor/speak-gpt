@@ -10,6 +10,8 @@ package org.teslasoft.assistant.ui.widgets
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -29,6 +31,23 @@ import kotlin.math.min
  * and removing all list/pressed feedback.
  */
 object AppDropdown {
+
+    /** Reserve space for both the bold open selection and the padded menu rows.
+     * A weighted label beside this wrap-content field absorbs the remaining width. */
+    fun fitEndAlignedOptions(anchor: TextView, labels: List<String>) {
+        val option = LayoutInflater.from(anchor.context)
+            .inflate(R.layout.view_dropdown_option, null, false) as TextView
+        val bold = android.text.TextPaint(anchor.paint).apply {
+            typeface = Typeface.create(anchor.typeface, Typeface.BOLD)
+        }
+        val icon = anchor.compoundDrawablesRelative[2]?.intrinsicWidth ?: 0
+        val fieldInsets = anchor.paddingStart + anchor.paddingEnd + icon + anchor.compoundDrawablePadding
+        val menuInsets = option.paddingStart + option.paddingEnd
+        anchor.minWidth = labels.maxOfOrNull { label ->
+            maxOf(ceil(bold.measureText(label)).toInt() + fieldInsets,
+                ceil(option.paint.measureText(label)).toInt() + menuInsets)
+        } ?: 0
+    }
 
     /** Size [anchor] to its longest option, capped by the caller's live layout. */
     fun sizeToOptions(anchor: TextView, labels: List<String>, maxWidth: () -> Int) {
@@ -67,6 +86,20 @@ object AppDropdown {
          *  picker's provider dropdown): its background is left untouched. */
         outlineAnchor: Boolean = true,
         onPick: (Int) -> Unit
+    ) = showMenu(anchor, labels, selectedIndex, isOptionEnabled, optionTypeface, outlineAnchor, false, onPick)
+
+    fun showEndAligned(anchor: TextView, labels: List<String>, selectedIndex: Int, onPick: (Int) -> Unit) =
+        showMenu(anchor, labels, selectedIndex, { true }, null, true, true, onPick)
+
+    private fun showMenu(
+        anchor: TextView,
+        labels: List<String>,
+        selectedIndex: Int,
+        isOptionEnabled: (Int) -> Boolean,
+        optionTypeface: ((Int) -> Typeface?)?,
+        outlineAnchor: Boolean,
+        alignEnd: Boolean,
+        onPick: (Int) -> Unit
     ) {
         if (labels.isEmpty() || !anchor.isEnabled) return
 
@@ -99,6 +132,16 @@ object AppDropdown {
                 } else {
                     textView.setTypeface(textView.typeface, Typeface.NORMAL)
                 }
+                if (alignEnd) {
+                    textView.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                    if (popup.width < anchor.minWidth) {
+                        // At large accessibility sizes let the full label wrap.
+                        textView.minHeight = context.resources.getDimensionPixelSize(R.dimen.dropdown_control_height)
+                        textView.maxLines = Int.MAX_VALUE
+                        textView.ellipsize = null
+                        textView.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    }
+                }
                 textView.isEnabled = isEnabled(position)
                 textView.alpha = if (textView.isEnabled) 1f else 0.38f
                 return textView
@@ -114,7 +157,20 @@ object AppDropdown {
         }
         popup.anchorView = anchor
         popup.isModal = true
-        popup.width = anchor.width
+        if (alignEnd) {
+            popup.setDropDownGravity(Gravity.END)
+            // A narrow window can constrain the closed field. Let the menu
+            // extend toward the label before truncating any option.
+            val frame = android.graphics.Rect()
+            anchor.getWindowVisibleDisplayFrame(frame)
+            val location = IntArray(2)
+            anchor.getLocationOnScreen(location)
+            val available = if (anchor.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+                frame.right - location[0] else location[0] + anchor.width - frame.left
+            popup.width = maxOf(anchor.width, min(anchor.minWidth, available))
+        } else {
+            popup.width = anchor.width
+        }
         popup.height = ListPopupWindow.WRAP_CONTENT
         popup.setBackgroundDrawable(AppCompatResources.getDrawable(context, R.drawable.bg_dropdown_menu))
         popup.setAdapter(adapter)

@@ -91,7 +91,7 @@ class ModelPickerSettingsActivity : SettingsPageActivity() {
 
     private fun saveRecentLimit() {
         val limit = recentLimit.text.toString().toIntOrNull()
-        if (limit != null && limit != recentModels.limit()) {
+        if (limit != null && limit in 1..99 && limit != recentModels.limit()) {
             recentModels.setLimit(limit)
             // One setting for every picker: the Summarizer's and Memory
             // Scanner's lists follow it.

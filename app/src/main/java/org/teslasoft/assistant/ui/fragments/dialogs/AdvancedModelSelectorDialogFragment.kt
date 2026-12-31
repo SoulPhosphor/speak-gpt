@@ -318,6 +318,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
     private var favoriteSort = SavedModelPickerAdapter.Sort.LAST_USED
     private var recentSort = SavedModelPickerAdapter.Sort.LAST_USED
+    private var favoriteUsageRanks = emptyMap<ModelIdentity, Int>()
     private var favoriteAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var recentAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var pickerTab = PickerTab.FAVORITES
@@ -970,6 +971,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val layout = if (chatPicker) R.layout.fragment_chat_model_picker else R.layout.fragment_model_selector
+        val palette = org.teslasoft.assistant.theme.Palettes.current(requireContext())
+        inflater.context.theme.applyStyle(palette.style, true)
         return inflater.inflate(layout, container, false)
     }
 
@@ -1012,6 +1015,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        ScreenChrome.applyHeader(view.context, view.findViewById(R.id.action_bar), view.findViewById(R.id.btn_back))
         modelList = view.findViewById(R.id.voices_list)
         if (chatPicker) {
             ScreenChrome.fitSystemBarsAndKeyboard(view, view.findViewById(R.id.action_bar), modelList)
@@ -1098,6 +1102,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 popup.onAction { id ->
                     if (tab == PickerTab.FAVORITES) favoriteSort = options[id - 1]
                     else recentSort = options[id - 1]
+                    reloadSavedModelRows()
                     render()
                     modelList?.setSelection(0)
                     true
@@ -1112,9 +1117,13 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
         }
 
+        val clearSearch = view.findViewById<View>(R.id.model_picker_clear_search)
+        clearSearch?.isVisible = !fieldSearch?.text.isNullOrEmpty()
+        clearSearch?.setOnClickListener { fieldSearch?.text?.clear() }
         fieldSearch?.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { /* unused */ }
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                clearSearch?.isVisible = !s.isNullOrEmpty()
                 query = s.toString().trim()
                 render()
                 if (chatPicker) modelList?.setSelection(0)
@@ -1211,9 +1220,14 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         matches: (Map<String, String>?) -> Boolean
     ) {
         val ctx = context ?: return
-        reloadSavedModelRows()
-        render()
-        val text = if (matches(savedModels[target])) getString(message, target.modelId)
+        // Verify the write without rebuilding Recent, re-sorting pinned rows,
+        // or removing the current favorite from under the user's finger.
+        val store = favoriteModelsPreferences ?: return
+        val entry = store.getFavoriteModels().firstOrNull {
+            it["endpointId"] == target.endpointId && it["modelId"] == target.modelId
+        }
+        savedModels = if (entry == null) savedModels - target else savedModels + (target to entry)
+        val text = if (matches(entry)) getString(message, target.modelId)
             else getString(R.string.label_sorry_action_failed)
         Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     }
@@ -1261,7 +1275,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     render()
                 } else {
                     FavoriteRoutingActions.confirmRemove(requireContext()) {
-                        favoriteModelsPreferences?.removeFavoriteModel(target.modelId, target.endpointId)
+                        val store = favoriteModelsPreferences ?: return@confirmRemove
+                        val profile = store.getFavorite(target.modelId, target.endpointId) ?: return@confirmRemove
+                        if (store.removeFavoriteModels(setOf(target)) == 1) {
+                            RecentModelsPreferences(requireContext(), scope).saveProfile(profile)
+                        }
                         reportSavedAction(target, R.string.model_picker_unfavorited) { it == null }
                     }
                 }
@@ -1270,7 +1288,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             isSelected = if (parallelPicker) ({ identity -> parallelSelection?.contains(identity) == true }) else null,
             onParameters = if (parallelPicker) ({ target -> openParallelModelConfiguration(target, "parameters") }) else null,
             onReasoning = if (parallelPicker) ({ target -> openParallelModelConfiguration(target, "reasoning") }) else null,
-            providerControls = showsProviderControls
+            providerControls = showsProviderControls,
+            savedEntry = { savedModels[it] }
         )
         modelList?.adapter = savedModelAdapter
         reloadSavedModelRows()
@@ -1437,7 +1456,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             } else {
                 val routing = row.settings.copy().apply { serviceTier = tier.serialized }
                 if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
-                else ChatModelRouting.recordRecent(requireContext(), routing)
+                else RecentModelsPreferences(requireContext(), scope).recordUse(target.modelId, target.endpointId)
                 handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing))
             }
             return
@@ -1495,7 +1514,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             RecentOnlyProvidersStore.get(requireContext(), scope).record(target.endpointId, target.modelId, slug)
             if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
-            else ChatModelRouting.recordRecent(requireContext(), routing)
+            else RecentModelsPreferences(requireContext(), scope).recordUse(target.modelId, target.endpointId)
             handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Use(routing))
         }
     }
@@ -1508,6 +1527,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             ModelIdentity(it["endpointId"].orEmpty(), it["modelId"].orEmpty())
         }
         savedModels = saved
+        // Reuse the same ordering snapshot while filtering or typing a search.
+        favoriteUsageRanks = org.teslasoft.assistant.preferences.FavoriteModelUsage(context, scope)
+            .ordered().withIndex().associate { it.value to it.index }
         favoriteAdditionRanks = saved.mapNotNull { (identity, entry) ->
             entry["addedAt"]?.toLongOrNull()?.let { identity to it }
         }.sortedByDescending { it.second }.withIndex().associate { it.value.first to it.index }
@@ -1577,12 +1599,16 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             val favorite = store.decodeFavorite(entry)
             val row = row(favorite) ?: return@mapNotNull null
             if (row.supportsServiceTier || !row.supportsRouting) return@mapNotNull row
-            val options = configured(favorite)
+            val options = configured(favorite).filterNot {
+                org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(it, favorite.ignoredProviders)
+            }
             row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
         }
-        val recents = runCatching { RecentModelsPreferences(context, scope).history() }.getOrNull()
+        val history = RecentModelsPreferences(context, scope)
+        val recents = runCatching { history.history() }.getOrNull()
         recentAdditionRanks = recents?.additionOrder.orEmpty().withIndex().associate { it.value to it.index }
         recentRows = recents?.models.orEmpty()
+            .filterNot { ModelIdentity(it.endpointId, it.modelId) in saved }
             .mapNotNull { recent ->
                 row(recent)?.let { row ->
                     if (row.supportsServiceTier) return@let row
@@ -1594,7 +1620,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                         availabilityStore.known(endpoint.id, recent.modelId, endpoint.host, endpoint.providerDiscoveryPath)
                     )
                     val options = RecentOnlyProviders.quickSettingsOptions(
-                        "", favorites + configured(recent), history
+                        "", favorites + configured(recent), history, recent.ignoredProviders
                     )
                     if (!row.supportsRouting || options.isEmpty()) row
                     else row.copy(
@@ -1666,8 +1692,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
-                    val used = recentRows.withIndex().associate { it.value.identity to it.index }
-                    adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, used), query, SavedModelPickerAdapter.Source.FAVORITES)
+                    adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, favoriteUsageRanks), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
                 PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
                     recentRows.withIndex().associate { it.value.identity to it.index }),

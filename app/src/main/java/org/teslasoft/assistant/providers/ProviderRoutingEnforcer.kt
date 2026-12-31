@@ -41,7 +41,7 @@ data class RoutingDecision(
     /** Preferred mode: the order list to send (available providers only,
      *  saved relative order preserved). */
     val order: List<String> = emptyList(),
-    /** Ignore list to send (available providers only; empty in Only mode). */
+    /** Ignore list to send (applies in every mode). */
     val ignore: List<String> = emptyList(),
     val allowFallbacks: Boolean = true
 ) {
@@ -65,6 +65,9 @@ data class RoutingDecision(
  * the user's saved configuration — the saved lists are sent as they are.
  */
 object ProviderRoutingEnforcer {
+    internal fun excluded(slug: String, ignored: List<String>): Boolean =
+        ignored.any { it.isNotBlank() && (slug.equals(it, true) || slug.startsWith("$it/", true)) }
+
 
     fun decide(favorite: FavoriteModelObject?, availableSlugs: Set<String>?): RoutingDecision {
         favorite ?: return RoutingDecision(RoutingBlock.NONE)
@@ -74,28 +77,28 @@ object ProviderRoutingEnforcer {
             FavoriteModelObject.ROUTING_PREFERRED -> decidePreferred(favorite, availableSlugs)
             else -> RoutingDecision(
                 RoutingBlock.NONE,
-                ignore = filterAvailable(favorite.ignoredProviders, availableSlugs)
+                ignore = favorite.ignoredProviders
             )
         }
     }
 
     /** Only mode: exactly one currently available provider, or the request is
-     *  blocked. Never silently downgraded to Automatic. The ignore list is
-     *  not sent in Only mode (owner rule). */
+     *  blocked. Never silently downgraded to Automatic. Exclusions also cover individual endpoints. */
     private fun decideOnly(favorite: FavoriteModelObject, available: Set<String>?): RoutingDecision {
         val selected = favorite.selectedProvider
         if (selected.isBlank()) {
             return RoutingDecision(RoutingBlock.ONLY_PROVIDER_NOT_SELECTED)
         }
-        if (available != null && selected.lowercase() !in available) {
+        if (excluded(selected, favorite.ignoredProviders) || (available != null && selected.lowercase() !in available)) {
             return RoutingDecision(RoutingBlock.ONLY_PROVIDER_UNAVAILABLE)
         }
-        return RoutingDecision(RoutingBlock.NONE, only = selected)
+        return RoutingDecision(RoutingBlock.NONE, only = selected, ignore = favorite.ignoredProviders)
     }
 
     private fun decidePreferred(favorite: FavoriteModelObject, available: Set<String>?): RoutingDecision {
-        val order = filterAvailable(favorite.providerOrder, available)
-        val ignore = filterAvailable(favorite.ignoredProviders, available)
+        val ignore = favorite.ignoredProviders
+        val order = filterAvailable(favorite.providerOrder, available).filterNot { excluded(it, ignore) }
+        val allowOther = favorite.autoSwitchProvider ?: favorite.allowFallbacks
 
         // Fallbacks off with no permitted provider — block; never downgrade to
         // Automatic. "No permitted provider" is either an empty preferred list
@@ -104,10 +107,7 @@ object ProviderRoutingEnforcer {
         // the request proceeds and automatic fallback applies. Unknown
         // availability on a non-empty list is NOT a block — the saved list is
         // sent unchanged.
-        if (!favorite.allowFallbacks &&
-            (favorite.providerOrder.isEmpty() ||
-                (available != null && order.isEmpty()))
-        ) {
+        if (!allowOther && order.isEmpty()) {
             return RoutingDecision(RoutingBlock.NO_PREFERRED_AVAILABLE)
         }
 
@@ -115,7 +115,7 @@ object ProviderRoutingEnforcer {
             RoutingBlock.NONE,
             order = order,
             ignore = ignore,
-            allowFallbacks = favorite.allowFallbacks
+            allowFallbacks = allowOther
         )
     }
 

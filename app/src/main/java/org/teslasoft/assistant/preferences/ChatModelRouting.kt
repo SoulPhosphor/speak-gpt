@@ -49,13 +49,26 @@ object ChatModelRouting {
      *  promotion is applied. */
     fun configured(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
         if (endpointId.isBlank() || modelId.isBlank()) return null
-        val favorite = FavoriteModelsPreferences.getPreferences(context).getFavorite(modelId, endpointId)
-        val own = chat?.let { overrideFor(it, endpointId, modelId) } ?: return favorite
+        fun resolved(profile: FavoriteModelObject?): FavoriteModelObject? = profile?.apply {
+            if (routingType == FavoriteModelObject.ROUTING_PREFERRED || routingType == FavoriteModelObject.ROUTING_ONLY) {
+                val enabled = autoSwitchProvider ?: Preferences.getPreferences(context, "").getAutoSwitchProviderDefault()
+                autoSwitchProvider = enabled
+                allowFallbacks = routingType == FavoriteModelObject.ROUTING_PREFERRED && enabled
+            }
+            retryPreferredEachTurn = null
+        }
+        val favorite = FavoriteModelParameters.profile(context, modelId, endpointId)
+        val raw = chat?.getChatRoutingOverride()?.takeIf { it.isNotBlank() } ?: return resolved(favorite)
+        val own = decode(raw)?.takeIf { it.endpointId == endpointId && it.modelId == modelId } ?: return resolved(favorite)
         val result = favorite?.copy() ?: FavoriteModelObject(modelId, endpointId)
         own.copyRoutingTo(result)
-        if (own.autoSwitchProvider != null) result.autoSwitchProvider = own.autoSwitchProvider
-        if (own.retryPreferredEachTurn != null) result.retryPreferredEachTurn = own.retryPreferredEachTurn
-        return result
+        if (gson.fromJson(raw, com.google.gson.JsonObject::class.java)?.get("quickProviderList")?.asBoolean == true) {
+            result.favoriteProviders = own.favoriteProviders
+        }
+        if (favorite?.autoSwitchProvider == null) result.autoSwitchProvider = own.autoSwitchProvider
+        // A conversation override cannot undo a profile exclusion.
+        result.ignoredProviders = (result.ignoredProviders + favorite?.ignoredProviders.orEmpty()).distinctBy { it.lowercase() }
+        return resolved(result)
     }
 
     /** The routing the chat actually uses for this model: its own routing
@@ -102,6 +115,25 @@ object ChatModelRouting {
     fun clear(chat: Preferences) {
         chat.setChatRoutingOverride("")
         org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
+    }
+
+    /** Keep an edited provider list in the conversation, including a deliberate empty list. */
+    fun useQuickSettings(chat: Preferences, routing: FavoriteModelObject) {
+        val draft = gson.fromJson(encode(routing), com.google.gson.JsonObject::class.java)
+        draft.add("favoriteProviders", gson.toJsonTree(routing.favoriteProviders))
+        draft.addProperty("quickProviderList", true)
+        chat.setChatRoutingOverride(gson.toJson(draft))
+        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
+    }
+
+    fun useAfterSwitch(chat: Preferences, routing: FavoriteModelObject) {
+        val previous = overrideFor(chat, routing.endpointId, routing.modelId)
+        if (previous != null && gson.fromJson(chat.getChatRoutingOverride(), com.google.gson.JsonObject::class.java)
+                ?.get("quickProviderList")?.asBoolean == true) {
+            useQuickSettings(chat, routing.copy().apply { favoriteProviders = previous.favoriteProviders })
+        } else {
+            use(chat, routing)
+        }
     }
 
     /** The chat uses [routing] without changing any favorite. */
@@ -190,6 +222,7 @@ object ChatModelRouting {
     fun recordRecent(context: Context, routing: FavoriteModelObject) {
         val entry = FavoriteModelObject(routing.modelId, routing.endpointId)
         routing.copyRoutingTo(entry)
+        entry.autoSwitchProvider = routing.autoSwitchProvider
         runCatching { RecentModelsPreferences(context).recordRouting(entry) }
     }
 

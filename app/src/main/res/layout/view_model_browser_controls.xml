@@ -53,7 +53,7 @@
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/model_browser_search"
-                style="@style/Widget.App.SearchPill.Field"
+                style="@style/Widget.App.ModelPicker.CatalogSearchField"
                 android:hint="@string/label_search_models"
                 android:inputType="text"
                 android:imeOptions="actionSearch"

@@ -1,6 +1,7 @@
 package org.teslasoft.assistant.ui.activities
 
 import android.os.Bundle
+import org.teslasoft.assistant.ui.util.ScreenChrome
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -56,6 +57,11 @@ class SearchActivity : FragmentActivity() {
         status = findViewById(R.id.search_status)
         rebuild = findViewById(R.id.search_rebuild)
         results = findViewById(R.id.search_results)
+        val header = findViewById<View>(R.id.action_bar)
+        val back = findViewById<View>(R.id.btn_back)
+        ScreenChrome.apply(this, header, back)
+        ScreenChrome.fitSystemBarsAndKeyboard(findViewById(android.R.id.content), header, results)
+        back.setOnClickListener { finish() }
         adapter = SearchResultAdapter(this, ::openResult)
         results.layoutManager = LinearLayoutManager(this)
         results.adapter = adapter

@@ -110,10 +110,45 @@ class ModelSettingsStorageTest {
     }
 
     @Test
+    fun oldZeroLimitAllowsOneEntryAndAnEmptyList() {
+        val prefs = FakeSharedPreferences()
+        prefs.edit().putInt("limit", 0).apply()
+        val recents = RecentModelsPreferences(prefs)
+        assertEquals(1, recents.limit())
+        assertEquals(0, recents.models().size)
+        recents.record(FavoriteModelObject("model-a", "ep-1"))
+        assertEquals("model-a", recents.models().single().modelId)
+    }
+
+    @Test
+    fun oldFavoritesNeverEvictRecentSettingsOnUpgradeOrRestore() {
+        val state = FakeSharedPreferences()
+        installEndpoint(state)
+        val favorites = FavoriteModelsPreferences.createForTest(state)
+        val favorite = FavoriteModelObject("model-a", "ep-1")
+        favorites.addFavoriteIfAbsent(favorite)
+        val file = FakeSharedPreferences()
+        val saved = FavoriteModelObject("model-b", "ep-1").apply { temperature = 0.4f }
+        val added = FavoriteModelObject("model-c", "ep-1")
+        RecentModelsPreferences(file).replaceAll(2, listOf(favorite, saved))
+        val recents = RecentModelsPreferences(file, favorites = { favorites })
+        recents.recordUse(added.modelId, added.endpointId)
+        assertEquals(listOf("model-c", "model-b"), recents.models().map { it.modelId })
+        assertEquals(0.4f, recents.models().last().temperature)
+        recents.replaceAll(2, listOf(favorite, added, saved))
+        assertEquals(listOf("model-c", "model-b"), recents.models().map { it.modelId })
+        assertEquals(0.4f, recents.models().last().temperature)
+        assertEquals(true, favorites.isFavorite("model-a", "ep-1"))
+    }
+
+    @Test
     fun loweringTheRecentLimitDropsSavedSettingsWithTheModels() {
         val recents = RecentModelsPreferences(FakeSharedPreferences())
         recents.setSavedParameters(identity, FavoriteModelObject("model-a", "ep-1").apply { temperature = 0.4f })
-        recents.setLimit(0)
+        recents.record(FavoriteModelObject("model-b", "ep-1"))
+        recents.record(FavoriteModelObject("model-c", "ep-2"))
+        recents.setLimit(1)
+        assertEquals(setOf("model-b", "model-c"), recents.models().map { it.modelId }.toSet())
         recents.setLimit(20)
         recents.record(FavoriteModelObject("model-a", "ep-1"))
         assertNull(recents.savedParameters(identity))

@@ -2837,7 +2837,28 @@
         <item name="android:layout_marginStart">16dp</item>
     </style>
 
-    <style name="Widget.App.QuickTile.Value" parent="Widget.App.Dropdown.CanonicalValue">
+    <style name="Widget.App.QuickTile.Value" parent="Widget.App.Dropdown.Inline" />
+
+    <!-- Shared row geometry for Quick Settings and model profiles.
+         ConstraintLayout supplies constraints, LinearLayout uses the Fill variant. -->
+    <style name="Widget.App.Dropdown.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">@dimen/quick_settings_segment_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/quick_settings_segment_padding_vertical</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Row.Horizontal" parent="Widget.App.Dropdown.Row">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Inline.Fill" parent="Widget.App.Dropdown.Inline">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Inline" parent="Widget.App.Dropdown.CanonicalValue">
         <item name="android:layout_marginStart">8dp</item>
         <item name="android:layout_marginEnd">4dp</item>
     </style>
@@ -2857,18 +2878,29 @@
     <!-- Quick Settings uses one connected-segment family for every block.
          Layouts provide only ids and constraints; this family owns the shared
          surface, outline, corners, spacing and action geometry. -->
-    <style name="Widget.App.QuickSettings.Segment" parent="">
+    <style name="Widget.App.QuickSettings.Segment" parent="Widget.App.Dropdown.Row">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">@dimen/quick_settings_horizontal_margin</item>
         <item name="android:layout_marginEnd">@dimen/quick_settings_horizontal_margin</item>
-        <item name="android:paddingTop">@dimen/quick_settings_segment_padding_vertical</item>
-        <item name="android:paddingBottom">@dimen/quick_settings_segment_padding_vertical</item>
         <item name="android:background">@drawable/bg_quick_settings_segment_middle</item>
     </style>
 
     <!-- Save Parameters link above Streaming: the shared text link, aligned
          with the card segments. -->
+    <style name="Widget.App.QuickSettings.ProfileAction" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:textSize">@dimen/typography_body_small</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
     <style name="Widget.App.QuickSettings.TextLink" parent="Widget.App.TextLink">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_marginStart">@dimen/quick_settings_horizontal_margin</item>
@@ -3012,7 +3044,7 @@
          wrap_content is only its safe inflation default. -->
     <style name="Widget.App.Dropdown.CanonicalValue" parent="">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_height">@dimen/dropdown_control_height</item>
         <item name="android:background">@drawable/bg_dropdown_closed</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -3056,7 +3088,7 @@
 
     <style name="Widget.App.Dropdown.Option" parent="">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_height">@dimen/dropdown_control_height</item>
         <item name="android:background">?attr/appDropdownBackgroundColor</item>
         <item name="android:ellipsize">end</item>
         <item name="android:gravity">center_vertical|start</item>
@@ -4573,6 +4605,7 @@
         <item name="android:elevation">@dimen/memory_attachment_strip_elevation</item>
     </style>
     <style name="Widget.App.ModelPicker.Screen" parent="">
+        <item name="android:background">?attr/appPageBackgroundColor</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:focusableInTouchMode">true</item>
@@ -4582,6 +4615,8 @@
         <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
     </style>
     <style name="Widget.App.ModelPicker.SearchField" parent="Widget.App.Bookmark.SearchField">
+        <item name="android:textColor">?attr/appSearchFieldTextColor</item>
+        <item name="android:textColorHint">?attr/appHintTextColor</item>
         <item name="android:paddingEnd">@dimen/model_picker_search_padding_end</item>
         <item name="android:singleLine">true</item>
     </style>
@@ -4633,6 +4668,9 @@
         <item name="android:padding">@dimen/model_picker_card_padding</item>
     </style>
     <style name="Widget.App.ModelPicker.SavedCard" parent="Widget.App.ModelPicker.Card">
+        <!-- Only the text column needs vertical padding. Keep the action strip flush. -->
+        <item name="android:padding">@null</item>
+        <item name="android:paddingVertical">0dp</item>
         <item name="android:paddingStart">@dimen/model_picker_card_padding</item>
         <item name="android:paddingTop">0dp</item>
         <item name="android:paddingEnd">0dp</item>
@@ -4648,13 +4686,18 @@
         <item name="android:padding">@dimen/model_picker_card_padding</item>
         <item name="android:tint">?attr/appRowSubtitleColor</item>
     </style>
+    <style name="Widget.App.ModelPicker.Action.FullHeight" parent="Widget.App.ModelPicker.Action">
+        <item name="android:layout_height">match_parent</item>
+    </style>
     <style name="Widget.App.ModelPicker.Action.Menu">
         <item name="android:layout_width">@dimen/model_picker_menu_width</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:minHeight">@dimen/model_picker_card_height</item>
-        <item name="android:layout_marginStart">4dp</item>
-        <item name="android:padding">0dp</item>
-        <item name="android:scaleType">center</item>
+        <!-- Center the glyph in the first 36dp. The last 12dp still opens the menu. -->
+        <item name="android:layout_marginStart">0dp</item>
+        <item name="android:padding">@null</item>
+        <item name="android:paddingStart">@dimen/model_picker_card_padding</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:scaleType">fitCenter</item>
     </style>
     <style name="Widget.App.ModelPicker.Action.Pin">
         <item name="android:tint">?attr/colorPrimary</item>
@@ -4684,6 +4727,20 @@
     </style>
     <style name="Widget.App.ModelPicker.SubtitleText" parent="Widget.App.Row.Subtitle">
         <item name="android:layout_width">wrap_content</item>
+    </style>
+    <!-- Favorites only. The outer slot handles long names without stretching the outline. -->
+    <style name="Widget.App.ModelPicker.FavoriteProvider" parent="Widget.App.ModelPicker.SubtitleText">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_model_picker_provider_pill</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:paddingEnd">6dp</item>
+        <item name="android:paddingTop">1dp</item>
+        <item name="android:paddingBottom">1dp</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
     </style>
     <!-- Thumb-friendly provider / service-tier pill dropdown on model picker cards. -->
     <style name="Widget.App.ModelPicker.ProviderDropdown" parent="Widget.App.ModelPicker.SubtitleText">
@@ -4937,7 +4994,12 @@
         <item name="android:layout_marginTop">0dp</item>
     </style>
 
+    <style name="Widget.App.ModelPicker.CatalogSearchField" parent="Widget.App.SearchPill.Field">
+        <item name="android:textColor">?attr/appSearchFieldTextColor</item>
+        <item name="android:textColorHint">?attr/appHintTextColor</item>
+    </style>
     <style name="Widget.App.ModelPicker.Sort" parent="Widget.App.ModelPicker.Action">
+        <item name="android:tint">?attr/appTextColor</item>
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:padding">12dp</item>
@@ -5217,8 +5279,14 @@
     </style>
 
     <!-- Favorite Model Profile screen: provider chips/rows and trailing action stack. -->
-    <style name="Widget.App.ModelProfile.ProviderRow" parent="Widget.App.ModelPicker.Card">
-        <item name="android:layout_marginBottom">8dp</item>
+    <style name="Widget.App.ModelProfile.ProviderRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/dropdown_control_height</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:background">@drawable/bg_saved_model_card</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
     </style>
 
     <style name="Widget.App.ModelProfile.ProviderRow.DragHandle" parent="Widget.App.ModelPicker.Action">
@@ -5235,8 +5303,13 @@
     </style>
 
     <style name="Widget.App.ModelProfile.ProviderRow.ProviderName" parent="Widget.App.Row.Title">
-        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:textSize">@dimen/dropdown_value_text_size</item>
         <item name="android:maxLines">1</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">@dimen/typography_metadata</item>
+        <item name="android:autoSizeMaxTextSize">@dimen/dropdown_value_text_size</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
         <item name="android:ellipsize">end</item>
     </style>
 

@@ -122,9 +122,11 @@ class ModelEndpointStateGenerationStoreTest {
         assertEquals(listOf("ep-1", "ep-2"), reopened.models().map { it.endpointId })
         assertEquals(FavoriteModelObject.ROUTING_PREFERRED, reopened.models().first().routingType)
         reopened.setLimit(1)
-        assertEquals(listOf("ep-1"), recents.models().map { it.endpointId })
+        assertEquals(listOf("ep-1", "ep-2"), recents.models().map { it.endpointId })
+        reopened.record(FavoriteModelObject("model-b", "ep-1"))
         reopened.setLimit(20)
-        assertEquals(listOf("ep-1"), recents.models().map { it.endpointId })
+        assertEquals(listOf("ep-1" to "model-b", "ep-2" to "model-a"),
+            recents.models().map { it.endpointId to it.modelId })
     }
 
     @Test

@@ -147,41 +147,17 @@ class ChatProviderAutoSwitchTest {
     }
 
     @Test
-    fun resolveSwitchInPreferredModeNeverFallsBackToAutomaticOrUnlistedWhenAllowFallbacksIsOff() {
+    fun disabledAutoSwitchBlocksPreferredFallbackEvenWithLegacyPermission() {
         val fav = FavoriteModelObject(
-            modelId = "claude-sonnet",
-            endpointId = "ep1",
+            modelId = "claude-sonnet", endpointId = "ep1",
             routingType = FavoriteModelObject.ROUTING_PREFERRED,
-            allowFallbacks = false,
+            allowFallbacks = true,
             providerOrder = listOf("anthropic", "together"),
-            // Starred provider "fireworks" is NOT in the explicit preferred list.
-            favoriteProviders = listOf("anthropic", "together", "fireworks"),
-            ignoredProviders = listOf("blocked-provider"),
-            autoSwitchProvider = true
+            autoSwitchProvider = false
         )
-
-        // Outgoing request sends allow_fallbacks = false when Allow Other Providers if Preferred Fail is OFF.
-        val initialPayload = ProviderRoutingResolver.resolve(true, fav).providerJson!!
-        assertFalse(initialPayload.get("allow_fallbacks").asBoolean)
-
-        // Step 1: top preferred fails -> switches to second explicitly picked preferred provider with allow_fallbacks = false.
-        val firstSwitch = ChatProviderAutoSwitch.resolveSwitch(fav, fav)
-        assertNotNull(firstSwitch)
-        assertEquals("together", firstSwitch!!.nextProvider)
-        assertEquals(FavoriteModelObject.ROUTING_PREFERRED, firstSwitch.nextRouting.routingType)
-        assertEquals(listOf("together"), firstSwitch.nextRouting.providerOrder)
-        assertFalse(firstSwitch.nextRouting.allowFallbacks)
-        assertFalse(ProviderRoutingResolver.resolve(true, firstSwitch.nextRouting).providerJson!!.get("allow_fallbacks").asBoolean)
-
-        // Step 2: all explicitly picked preferred providers failed -> MUST return null
-        // (never try unlisted "fireworks" and never fall back to Automatic mode).
-        assertNull(
-            ChatProviderAutoSwitch.resolveSwitch(
-                fav,
-                firstSwitch.nextRouting,
-                alreadyTried = setOf("anthropic")
-            )
-        )
+        val payload = ProviderRoutingResolver.resolve(true, fav).providerJson!!
+        assertFalse(payload.get("allow_fallbacks").asBoolean)
+        assertNull(ChatProviderAutoSwitch.resolveSwitch(fav, fav))
     }
 
     @Test

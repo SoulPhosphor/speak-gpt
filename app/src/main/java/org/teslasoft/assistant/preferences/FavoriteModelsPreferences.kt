@@ -29,7 +29,9 @@ class FavoriteModelsPreferences private constructor(
     private val recentOnlyProviders: RecentOnlyProvidersStore? = null,
     /** A model's Recent entry, whose settings carry onto the model when it
      *  becomes a favorite. */
-    private val recentEntry: ((ModelIdentity) -> FavoriteModelObject?)? = null
+    private val recentEntry: ((ModelIdentity) -> FavoriteModelObject?)? = null,
+    private val history: RecentModelsPreferences? = null,
+    private val usage: FavoriteModelUsage? = null
 ) {
     companion object {
         private val SAMPLING_KEYS = setOf("streaming", "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens")
@@ -44,7 +46,7 @@ class FavoriteModelsPreferences private constructor(
                 instance = FavoriteModelsPreferences(
                     GenerationFavoriteBackend(ModelEndpointStateGenerationStore.get(context)),
                     RecentOnlyProvidersStore.get(context),
-                    recents::entry
+                    recents::entry, recents, FavoriteModelUsage(context, ModelPickerScope.CHAT)
                 )
             }
             return instance!!
@@ -73,7 +75,7 @@ class FavoriteModelsPreferences private constructor(
                         app.getSharedPreferences(scope.filePrefix + "favorite_models", Context.MODE_PRIVATE)
                     ) { state.read()?.endpoints?.mapTo(HashSet()) { it.id } },
                     RecentOnlyProvidersStore.get(app, scope),
-                    recents::entry
+                    recents::entry, recents, FavoriteModelUsage(app, scope)
                 )
             }
 
@@ -250,6 +252,12 @@ class FavoriteModelsPreferences private constructor(
             // supplies its own.
             if (existing == null) {
                 recentEntry?.invoke(ModelIdentity(model.endpointId, model.modelId))?.let { recent ->
+                    if (pin || preserveExisting) {
+                        model.reasoningEffort = recent.reasoningEffort
+                        model.showReasoning = recent.showReasoning
+                        model.autoSwitchProvider = recent.autoSwitchProvider
+                        model.retryPreferredEachTurn = recent.retryPreferredEachTurn
+                    }
                     if (!model.hasSamplingParameters()) recent.copySamplingTo(model)
                     if (model.favoriteProviders.isEmpty()) model.favoriteProviders = recent.favoriteProviders
                     if (carryRecentRouting && isDefaultRouting(model)) recent.copyRoutingTo(model)
@@ -311,6 +319,11 @@ class FavoriteModelsPreferences private constructor(
             }
             models
         }
+        if (saved && isFavorite(model.modelId, model.endpointId)) {
+            val target = ModelIdentity(model.endpointId, model.modelId)
+            if (previous == null || (!pin && !preserveExisting)) usage?.touch(target)
+            if (previous == null) history?.remove(target)
+        }
         if (!saved || ((pin || preserveExisting) && previous != null)) return
         val existing = previous
         // Every Only-mode save, from any screen, records its provider for the
@@ -335,6 +348,12 @@ class FavoriteModelsPreferences private constructor(
         val match = getFavoriteModels().firstOrNull { it["modelId"] == modelId && it["endpointId"] == endpointId }
         return match?.get("routingType")?.takeIf { it.isNotBlank() }
             ?: FavoriteModelObject.ROUTING_AUTOMATIC
+    }
+
+    internal fun recordUseIfFavorite(target: ModelIdentity): Boolean {
+        if (!isFavorite(target.modelId, target.endpointId)) return false
+        usage?.touch(target)
+        return true
     }
 
     /** True when [modelId] is a favorite under [endpointId]. */
@@ -407,6 +426,7 @@ class FavoriteModelsPreferences private constructor(
             }
             if (found) updated else current
         }
+        if (saved && found) usage?.touch(ModelIdentity(endpointId, modelId))
         return saved && found
     }
 
@@ -453,6 +473,7 @@ class FavoriteModelsPreferences private constructor(
             }
             if (found) next else current
         }
+        if (saved && found) usage?.touch(ModelIdentity(updated.endpointId, updated.modelId))
         if (saved && found && updated.routingType == FavoriteModelObject.ROUTING_ONLY && updated.selectedProvider.isNotBlank()) {
             recentOnlyProviders?.record(updated.endpointId, updated.modelId, updated.selectedProvider)
         }
@@ -531,6 +552,7 @@ class FavoriteModelsPreferences private constructor(
             kept
         }
         if (!saved) return 0
+        if (removed > 0) usage?.forget(targets)
         return removed
     }
 }

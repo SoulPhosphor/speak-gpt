@@ -16,7 +16,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/row_api_endpoint"
-        style="@style/Widget.App.QuickSettings.Segment.Bottom">
+        style="@style/Widget.App.QuickSettings.Segment.Middle">
 
         <TextView
             android:id="@+id/textView95"
@@ -43,4 +43,41 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
     </androidx.constraintlayout.widget.ConstraintLayout>
+    <LinearLayout
+        android:id="@+id/quick_profile_actions"
+        style="@style/Widget.App.QuickSettings.Segment.Bottom"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/quick_settings_segment_padding_horizontal">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:background="@drawable/bg_search_pill">
+
+            <TextView
+                android:id="@+id/quick_profile_reset"
+                style="@style/Widget.App.QuickSettings.ProfileAction"
+                android:layout_weight="0.8"
+                android:text="@string/btn_reset" />
+
+            <View style="@style/Widget.App.SearchPill.Divider"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/quick_profile_save"
+                style="@style/Widget.App.QuickSettings.ProfileAction"
+                android:layout_weight="1.2"
+                android:text="@string/quick_save_profile" />
+
+            <View style="@style/Widget.App.SearchPill.Divider"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/quick_profile_favorite"
+                style="@style/Widget.App.QuickSettings.ProfileAction"
+                android:text="@string/model_picker_favorite" />
+        </LinearLayout>
+    </LinearLayout>
 </merge>

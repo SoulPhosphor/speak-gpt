@@ -38,6 +38,16 @@ import org.teslasoft.assistant.preferences.models.ModelIdentity
  */
 object FavoriteModelParameters {
 
+    internal fun profile(context: Context, model: String, endpoint: String): FavoriteModelObject? =
+        FavoriteModelsPreferences.getPreferences(context).getFavorite(model, endpoint)
+            ?: RecentModelsPreferences(context).entry(ModelIdentity(endpoint, model))
+
+    internal fun saveProfile(context: Context, values: FavoriteModelObject): Boolean {
+        val favorites = FavoriteModelsPreferences.getPreferences(context)
+        return if (favorites.isFavorite(values.modelId, values.endpointId)) favorites.saveChatProfile(values)
+        else RecentModelsPreferences(context).saveProfile(values)
+    }
+
     fun isEnabled(context: Context): Boolean =
         Preferences.getPreferences(context, "").getModelSettingsEnabled()
 

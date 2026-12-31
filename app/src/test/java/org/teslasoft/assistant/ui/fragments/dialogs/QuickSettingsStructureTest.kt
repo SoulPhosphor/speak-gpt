@@ -21,12 +21,11 @@ class QuickSettingsStructureTest {
             listOf(character, provider, memory, roleplay, modelSettings, logitSeed)
                 .zipWithNext().all { (a, b) -> a >= 0 && a < b }
         )
-        // Save to Profile was removed (owner decision, Nov 7 2026); the Save
-        // Parameters link sits above Streaming in the model settings block.
-        assertFalse(xml.contains("@+id/btn_save_to_profile"))
-        val block = resource("layout/view_quick_settings_model_settings_block.xml")
-        val link = block.indexOf("@+id/btn_save_model_parameters")
-        assertTrue(link >= 0 && link < block.indexOf("@+id/section_streaming"))
+        val block = resource("layout/view_quick_settings_provider_block.xml")
+        val actions = listOf("row_api_endpoint", "quick_profile_actions", "quick_profile_reset",
+            "quick_profile_save", "quick_profile_favorite").map { block.indexOf("@+id/$it") }
+        assertTrue(actions.zipWithNext().all { (a, b) -> a >= 0 && a < b })
+        assertFalse(resource("layout/view_quick_settings_model_settings_block.xml").contains("btn_save_model_parameters"))
         assertFalse(xml.contains("@+id/usage_cost"))
     }
 
