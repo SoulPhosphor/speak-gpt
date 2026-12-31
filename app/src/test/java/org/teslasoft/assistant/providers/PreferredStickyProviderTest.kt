@@ -86,7 +86,7 @@ class PreferredStickyProviderTest {
     }
 
     @Test
-    fun retryPreferredEachTurnOnAlwaysTriesTopPreferredFirst() {
+    fun legacyRetryFlagKeepsTheWorkingProviderFirst() {
         val context = RuntimeEnvironment.getApplication()
         val chat = Preferences.getPreferences(context, "chat-retry-each")
         val stickyFirst = FavoriteModelObject(
@@ -104,7 +104,7 @@ class PreferredStickyProviderTest {
         val resolved = PreferredStickyProvider.applyForRequest(
             retryOn, chat, "or-ep", "claude-sonnet", today = "2026-12-30"
         )!!
-        assertEquals(listOf("anthropic", "together"), resolved.providerOrder)
+        assertEquals(listOf("together", "anthropic"), resolved.providerOrder)
     }
 
     @Test
