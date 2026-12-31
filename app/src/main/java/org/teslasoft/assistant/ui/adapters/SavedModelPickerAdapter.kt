@@ -140,8 +140,9 @@ internal class SavedModelPickerAdapter(
         holder.card.setOnClickListener { onSelect(row, source) }
         holder.name.text = target.modelId
         holder.subtitle.isVisible = !catalog
-        holder.profile.text = if (catalog) null
-            else context.getString(R.string.model_picker_profile_prefix, row.profileName)
+        holder.profile.text = if (catalog) null else row.profileName
+        holder.providerLine.isVisible = providerControls && !catalog
+        holder.separator.text = context.getString(R.string.model_picker_profile_prefix, "")
         // The provider part is a dropdown when the row has providers (or service tiers) to pick.
         val current = when {
             row.supportsServiceTier -> settings.serviceTier
@@ -203,6 +204,7 @@ internal class SavedModelPickerAdapter(
         } else context.getString(R.string.favorite_routing_settings_desc, target.modelId)
         holder.routing.setImageResource(
             when {
+                profileGear -> R.drawable.ic_model_settings
                 source == Source.RECENT -> R.drawable.ic_provider_settings
                 routingConfigured -> R.drawable.ic_settings
                 else -> R.drawable.ic_settings_outline
@@ -265,6 +267,8 @@ internal class SavedModelPickerAdapter(
     private class Holder(view: View) {
         val card: View = view.findViewById(R.id.model_picker_card)
         val name: TextView = view.findViewById(R.id.model_picker_model_name)
+        val providerLine: View = view.findViewById(R.id.model_picker_provider_line)
+        val separator: TextView = view.findViewById(R.id.model_picker_separator)
         val subtitle: View = view.findViewById(R.id.model_picker_model_subtitle)
         val profile: TextView = view.findViewById(R.id.model_picker_profile)
         val route: TextView = view.findViewById(R.id.model_picker_route)
