@@ -197,7 +197,13 @@ internal class SavedModelPickerAdapter(
         holder.routing.contentDescription = if (profileGear) {
             context.getString(R.string.quick_edit_model_profile_desc)
         } else context.getString(R.string.favorite_routing_settings_desc, target.modelId)
-        holder.routing.setImageResource(if (routingConfigured) R.drawable.ic_settings else R.drawable.ic_settings_outline)
+        holder.routing.setImageResource(
+            when {
+                source == Source.RECENT -> R.drawable.ic_provider_settings
+                routingConfigured -> R.drawable.ic_settings
+                else -> R.drawable.ic_settings_outline
+            }
+        )
         holder.routing.setOnClickListener {
             if (profileGear) {
                 context.startActivity(
