@@ -1436,8 +1436,10 @@ the one place a dropdown is drawn this way. Inside it, in order:
 dropdown text color, no box of its own; it opens the shared `AppDropdown`
 menu), `Widget.App.SearchPill.Divider` (a thin vertical line), then
 `Widget.App.SearchPill.Icon` and `Widget.App.SearchPill.Field`. When there is
-no scope to choose, the code hides the scope and the divider together and the
-pill holds only the search. Sizes live in `search_pill_*`. Current user: the
+no provider search, keep AI Models as a fixed label and retain the divider.
+Remove the chevron and disable scope selection. When the All, New and Free
+filter group is absent, place Sort immediately before the manual entry pencil
+on the search row. Otherwise keep Sort beside the filters. Sizes live in `search_pill_*`. Current user: the
 full model list's Model/Provider search (`view_model_browser_controls.xml`). The scope opens with
 `AppDropdown.show(..., outlineAnchor = false)` so opening and closing never
 replace its background with a dropdown box.
