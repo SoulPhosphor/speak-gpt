@@ -1526,8 +1526,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         // Resolve ownership for the actual selection, including endpoint changes.
         // A failed favorite write must never fall through to a temporary profile.
         val savedToFavorite = favPrefs.isFavorite(modelId, endpointId)
-        val saved = if (savedToFavorite) favPrefs.saveChatProfile(updated)
-            else RecentModelsPreferences(this).saveProfile(updated)
+        val saved = FavoriteModelParameters.saveProfile(this, updated)
         if (!saved) {
             Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
             return
