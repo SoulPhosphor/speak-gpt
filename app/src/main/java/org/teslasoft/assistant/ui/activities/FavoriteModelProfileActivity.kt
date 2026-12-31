@@ -183,8 +183,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private var initialNonParameterSnapshot: String = ""
     private var initialParameterSnapshot: String = ""
     private var bindingControls: Boolean = false
-    private var initialEndpointId: String = ""
-    private var initialModelId: String = ""
     private var lastSelectedModelId: String = ""
     private var pendingChooseProviderAddMode: Boolean = false
     private var endpointSwitchGeneration: Int = 0
@@ -341,8 +339,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         configurationResult.saveState(outState)
         outState.putString("state_endpoint_id", endpointId)
         outState.putString("state_model_id", modelId)
-        outState.putString("state_initial_endpoint_id", initialEndpointId)
-        outState.putString("state_initial_model_id", initialModelId)
         outState.putString("state_last_selected_model_id", lastSelectedModelId)
         outState.putBoolean("state_pending_add_mode", pendingChooseProviderAddMode)
         outState.putString("state_effort", selectedEffort.serialized)
@@ -387,8 +383,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val intentEndpointId = intent.getStringExtra(EXTRA_ENDPOINT_ID).orEmpty()
         modelId = savedInstanceState?.getString("state_model_id") ?: intentModelId
         endpointId = savedInstanceState?.getString("state_endpoint_id") ?: intentEndpointId
-        initialEndpointId = savedInstanceState?.getString("state_initial_endpoint_id") ?: intentEndpointId
-        initialModelId = savedInstanceState?.getString("state_initial_model_id") ?: intentModelId
         lastSelectedModelId = savedInstanceState?.getString("state_last_selected_model_id")
             ?.takeIf { it.isNotBlank() }
             ?: modelId.ifBlank { intentModelId }
@@ -578,8 +572,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             .ifBlank { getString(R.string.dropdown_select) }
     }
 
-    private fun hasSwitchedFromInitialTarget(): Boolean =
-        endpointId != initialEndpointId || modelId != initialModelId
 
     private fun setupChooseModelFlow() {
         supportFragmentManager.setFragmentResultListener(
@@ -813,7 +805,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
         val storedFavorite = favPrefs.getFavorite(modelId, endpointId)
         val activeChatPrefs = currentChatPreferencesIfActiveModel()
-        favorite = storedFavorite ?: run {
+        val recent = if (storedFavorite == null) {
+            RecentModelsPreferences(this).entry(ModelIdentity(endpointId, modelId))
+        } else null
+        favorite = storedFavorite ?: recent ?: run {
             val base = ChatModelRouting.forEditing(this, activeChatPrefs, endpointId, modelId)?.copy()
                 ?: FavoriteModelObject(modelId, endpointId)
             if (base.favoriteProviders.isEmpty()) {
@@ -1528,32 +1523,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val previousServiceTier = favorite.serviceTier
 
         val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
-        var savedToFavorite = favPrefs.saveChatProfile(updated)
-        if (!savedToFavorite && (hasSwitchedFromInitialTarget() || chatId.isBlank())) {
-            favPrefs.addFavoriteModel(updated, carryRecentRouting = false)
-            savedToFavorite = favPrefs.saveChatProfile(updated)
-        }
-        if (!savedToFavorite) {
-            val savedParams = FavoriteModelParameters.save(
-                this,
-                modelId,
-                endpointId,
-                updated,
-                ModelPickerScope.CHAT,
-                preserveExistingMaxTokensWhenNull = false
-            )
-            val savedProviders = if (supportsMultipleProviders && finalFavoriteProviders.isNotEmpty()) {
-                ChatModelRouting.setFavoriteProviders(this, endpointId, modelId, finalFavoriteProviders)
-            } else {
-                true
-            }
-            if (!savedParams || !savedProviders) {
-                Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
-                return
-            }
-            if ((supportsMultipleProviders || supportsServiceTier) && currentChatPreferencesIfActiveModel() == null) {
-                ChatModelRouting.recordRecent(this, updated)
-            }
+        // Resolve ownership for the actual selection, including endpoint changes.
+        // A failed favorite write must never fall through to a temporary profile.
+        val savedToFavorite = favPrefs.isFavorite(modelId, endpointId)
+        val saved = if (savedToFavorite) favPrefs.saveChatProfile(updated)
+            else RecentModelsPreferences(this).saveProfile(updated)
+        if (!saved) {
+            Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
+            return
         }
         favorite = updated
         routingType = finalRoutingType
@@ -1578,10 +1555,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                     chatPrefs.setReasoningEffortOverride(updated.reasoningEffort)
                 }
                 if (supportsMultipleProviders || supportsServiceTier) {
-                    ChatModelRouting.save(this, chatPrefs, updated)
-                    if (supportsMultipleProviders) {
-                        ChatModelRouting.setFavoriteProviders(this, endpointId, modelId, finalFavoriteProviders)
-                    }
+                    ChatModelRouting.use(chatPrefs, updated)
                 }
             }
         }
