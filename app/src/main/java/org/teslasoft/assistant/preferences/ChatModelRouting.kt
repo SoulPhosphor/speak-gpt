@@ -126,6 +126,16 @@ object ChatModelRouting {
         org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
     }
 
+    fun useAfterSwitch(chat: Preferences, routing: FavoriteModelObject) {
+        val previous = overrideFor(chat, routing.endpointId, routing.modelId)
+        if (previous != null && gson.fromJson(chat.getChatRoutingOverride(), com.google.gson.JsonObject::class.java)
+                ?.get("quickProviderList")?.asBoolean == true) {
+            useQuickSettings(chat, routing.copy().apply { favoriteProviders = previous.favoriteProviders })
+        } else {
+            use(chat, routing)
+        }
+    }
+
     /** The chat uses [routing] without changing any favorite. */
     fun use(chat: Preferences, routing: FavoriteModelObject) {
         chat.setChatRoutingOverride(encode(routing))
