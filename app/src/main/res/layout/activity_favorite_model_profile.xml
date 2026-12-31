@@ -153,42 +153,6 @@
                         style="@style/Widget.App.Section.Title"
                         android:text="@string/model_profile_providers_section" />
 
-                    <LinearLayout
-                        android:id="@+id/row_routing_type"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:orientation="vertical"
-                        android:paddingVertical="4dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                style="@style/Widget.App.Row.Title"
-                                android:layout_width="0dp"
-                                android:layout_weight="1"
-                                android:text="@string/model_profile_routing_type_title" />
-
-                            <TextView
-                                android:id="@+id/text_routing_type"
-                                style="@style/Widget.App.Row.Title"
-                                android:layout_width="wrap_content"
-                                android:layout_marginStart="16dp"
-                                android:textColor="?attr/colorPrimary" />
-                        </LinearLayout>
-
-                        <TextView
-                            style="@style/Widget.App.Row.Subtitle"
-                            android:layout_width="match_parent"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/model_profile_routing_type_hint" />
-                    </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/row_auto_switch_provider"
@@ -199,10 +163,7 @@
                             <TextView
                                 style="@style/Widget.App.Row.Title"
                                 android:text="@string/model_picker_auto_switch_title" />
-                            <TextView
-                                android:id="@+id/text_auto_switch_hint"
-                                style="@style/Widget.App.Row.Subtitle"
-                                android:text="@string/model_picker_auto_switch_profile_hint" />
+
                         </LinearLayout>
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -211,90 +172,73 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/row_retry_preferred"
-                        style="@style/Widget.App.Row.Toggle"
-                        android:visibility="gone">
-
-                        <LinearLayout style="@style/Widget.App.Row.TextColumn">
-                            <TextView
-                                style="@style/Widget.App.Row.Title"
-                                android:text="@string/model_profile_retry_preferred_title" />
-                            <TextView
-                                style="@style/Widget.App.Row.Subtitle"
-                                android:text="@string/model_profile_retry_preferred_hint" />
-                        </LinearLayout>
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switch_retry_preferred"
-                            style="@style/Widget.App.Row.Switch" />
+                        android:id="@+id/row_routing_type"
+                        style="@style/Widget.App.Dropdown.Row.Horizontal">
+                        <TextView
+                            style="@style/Widget.App.Dropdown.CanonicalLabel"
+                            android:text="@string/model_profile_routing_type_title" />
+                        <TextView
+                            android:id="@+id/text_routing_type"
+                            style="@style/Widget.App.Dropdown.Inline.Fill"
+                            android:drawableEnd="@null"
+                            android:clickable="false"
+                            android:focusable="false" />
                     </LinearLayout>
 
-                    <!-- Active Only provider card (shown only in Only mode, non-draggable) -->
                     <LinearLayout
-                        android:id="@+id/row_only_provider"
-                        style="@style/Widget.App.ModelProfile.ProviderRow"
-                        android:layout_marginTop="12dp"
-                        android:visibility="gone">
-
-                        <ImageView
-                            android:id="@+id/icon_only_provider_unavailable"
-                            style="@style/Widget.App.ModelProfile.ProviderRow.Warning"
-                            android:contentDescription="@string/provider_unavailable_dialog_title"
-                            android:src="@drawable/ic_warning"
-                            android:visibility="gone" />
-
-                        <LinearLayout
-                            android:id="@+id/only_provider_content"
-                            style="@style/Widget.App.Row.TextColumn">
-
-                            <TextView
-                                android:id="@+id/text_only_api_profile_name"
-                                style="@style/Widget.App.ModelProfile.ProviderRow.ProfileName" />
-
-                            <TextView
-                                android:id="@+id/text_only_provider_name"
-                                style="@style/Widget.App.ModelProfile.ProviderRow.ProviderName" />
-                        </LinearLayout>
-
-                        <ImageButton
-                            android:id="@+id/btn_remove_only_provider"
-                            style="@style/Widget.App.ModelProfile.ProviderRow.Remove"
-                            android:src="@drawable/ic_close" />
-                    </LinearLayout>
-
-                    <!-- Provider List (Preferred/Automatic) or Add Backup Provider Preferences (Only) -->
-                    <TextView
-                        android:id="@+id/text_provider_list_title"
-                        style="@style/Widget.App.Section.Title"
-                        android:text="@string/model_profile_provider_list_title" />
-
-                    <TextView
-                        android:id="@+id/text_provider_list_hint"
-                        style="@style/Widget.App.Section.Hint"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/model_profile_backup_providers_hint"
-                        android:visibility="gone" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/list_profile_providers"
+                        android:id="@+id/profile_ordered_providers"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"
-                        android:visibility="gone" />
-
-                    <LinearLayout style="@style/Widget.App.ModelProfile.TrailingButtonColumn">
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_add_provider"
-                            style="@style/Widget.App.ModelProfile.AddProviderButton"
-                            android:text="@string/model_profile_add_provider" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_clear_unavailable_providers"
-                            style="@style/Widget.App.ModelProfile.ClearUnavailableButton"
-                            android:text="@string/model_profile_clear_unavailable_providers"
+                        android:orientation="vertical">
+                        <TextView
+                            style="@style/Widget.App.Section.Title"
+                            android:text="@string/model_profile_provider_list_title" />
+                        <TextView
+                            android:id="@+id/text_provider_list_title"
+                            style="@style/Widget.App.Row.Title"
+                            android:layout_marginTop="8dp" />
+                        <TextView
+                            android:id="@+id/text_provider_list_hint"
+                            style="@style/Widget.App.Section.Hint"
+                            android:layout_marginBottom="8dp" />
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/list_profile_providers"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
                             android:visibility="gone" />
+
+                        <LinearLayout style="@style/Widget.App.ModelProfile.TrailingButtonColumn">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_add_provider"
+                                style="@style/Widget.App.ModelProfile.AddProviderButton"
+                                android:text="@string/model_profile_add_provider" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_clear_unavailable_providers"
+                                style="@style/Widget.App.ModelProfile.ClearUnavailableButton"
+                                android:text="@string/model_profile_clear_unavailable_providers"
+                                android:visibility="gone" />
+                        </LinearLayout>
                     </LinearLayout>
+
+                    <TextView
+                        style="@style/Widget.App.Section.Title"
+                        android:text="@string/model_profile_excluded_title" />
+                    <TextView
+                        style="@style/Widget.App.Section.Hint"
+                        android:layout_marginBottom="8dp"
+                        android:text="@string/model_profile_excluded_hint" />
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/profile_excluded_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/profile_add_excluded"
+                        style="@style/Widget.App.ModelProfile.AddProviderButton"
+                        android:text="@string/model_profile_add_provider" />
                 </LinearLayout>
 
                 <!-- Parameters section: always displayed directly at the bottom when a model is selected -->
