@@ -68,8 +68,7 @@ class ProviderRoutingEnforcerTest {
         )
         assertTrue(decision.allowed)
         assertEquals("openai", decision.only)
-        // Ignore list is not sent in Only mode.
-        assertTrue(decision.ignore.isEmpty())
+        assertEquals(listOf("azure"), decision.ignore)
     }
 
     @Test
@@ -180,7 +179,7 @@ class ProviderRoutingEnforcerTest {
     /* ------------------------------ Automatic + ignore ------------------------------ */
 
     @Test
-    fun automaticModeSendsOnlyAvailableIgnoredProviders() {
+    fun automaticModeKeepsExclusionsEvenWhenAvailabilityChanges() {
         val decision = ProviderRoutingEnforcer.decide(
             favorite(
                 FavoriteModelObject.ROUTING_AUTOMATIC,
@@ -189,7 +188,7 @@ class ProviderRoutingEnforcerTest {
             setOf("openai", "azure")
         )
         assertTrue(decision.allowed)
-        assertEquals(listOf("azure"), decision.ignore)
+        assertEquals(listOf("lepton", "azure"), decision.ignore)
     }
 
     @Test
