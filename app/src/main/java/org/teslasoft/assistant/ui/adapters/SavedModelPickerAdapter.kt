@@ -50,8 +50,7 @@ internal class SavedModelPickerAdapter(
         LAST_USED(R.string.model_picker_last_used);
 
         companion object {
-            // Favorites have usage history but no reliable date added.
-            val favoriteOptions = listOf(LAST_USED, A_Z, Z_A)
+            val savedOptions = listOf(LAST_USED, NEWEST, OLDEST, A_Z, Z_A)
         }
 
         fun ordered(rows: List<Row>, added: Map<ModelIdentity, Int>, used: Map<ModelIdentity, Int>): List<Row> {
@@ -62,10 +61,10 @@ internal class SavedModelPickerAdapter(
                 A_Z -> compareBy<Row> { it.identity.modelId.lowercase() }
                 Z_A -> compareByDescending<Row> { it.identity.modelId.lowercase() }
                 LAST_USED -> compareBy<Row> { used[it.identity] ?: Int.MAX_VALUE }
-                    .thenBy { it.identity.modelId.lowercase() }
-                    .thenBy { it.profileName.lowercase() }
             }
-            return rows.sortedWith(compareByDescending<Row> { it.pinned }.then(secondary))
+            return rows.sortedWith(compareByDescending<Row> { it.pinned }.then(secondary)
+                .thenBy { it.identity.modelId.lowercase() }
+                .thenBy { it.profileName.lowercase() })
         }
     }
 

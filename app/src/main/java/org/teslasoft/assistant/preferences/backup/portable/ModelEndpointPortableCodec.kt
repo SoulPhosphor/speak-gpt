@@ -283,6 +283,10 @@ object ModelEndpointPortableCodec {
             if (favorite.keys.any { it !in FAVORITE_KEYS } ||
                 favorite.values.any { !safeText(it) }
             ) return "invalid favorite field"
+            favorite["addedAt"]?.let {
+                if (it.toLongOrNull()?.let { value -> value in 1 until Long.MAX_VALUE } != true)
+                    return "invalid favorite addition time"
+            }
             val endpointId = favorite["endpointId"].orEmpty()
             val modelId = favorite["modelId"].orEmpty()
             if (endpointId.isBlank() || modelId.isBlank() || !identities.add(endpointId to modelId)) {
@@ -341,7 +345,7 @@ object ModelEndpointPortableCodec {
     internal val FAVORITE_KEYS = setOf(
         "modelId", "endpointId", "routingType", "selectedProvider", "allowFallbacks",
         "providerOrder", "ignoredProviders", "reasoningEffort", "showReasoning", "streaming",
-        "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "pinned", "favoriteProviders",
+        "temperature", "topP", "frequencyPenalty", "presencePenalty", "maxTokens", "pinned", "addedAt", "favoriteProviders",
         "autoSwitchProvider", "serviceTier", "retryPreferredEachTurn"
     )
 }

@@ -66,11 +66,10 @@ class ApiEndpointObject(
      * Kept at the END of the constructor so existing positional callers stay valid. */
     var id: String = "",
     /**
-     * Optional total context capacity for this exact endpoint profile and
-     * [contextWindowModelId]. Null means unknown and never blocks Send.
+     * Optional context capacity inherited by all models on this endpoint.
      */
     var contextWindowTokens: Int? = null,
-    /** Exact model id the optional context value belongs to. */
+    /** Legacy backup field. Endpoint presets no longer require a model. */
     var contextWindowModelId: String = "",
     /**
      * Compact JSON map of `model-id -> capability key` recording which of this

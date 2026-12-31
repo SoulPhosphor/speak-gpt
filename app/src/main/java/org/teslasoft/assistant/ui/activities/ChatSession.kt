@@ -5927,7 +5927,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     LiveConversationRecall.fits(
                         LiveConversationRecall.withMessages(request, delivery.withoutRecall(request.messages)),
                         delivery.prompt!!,
-                        apiEndpointObject?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens,
+                        apiEndpointObject?.contextWindowTokens,
                         LiveConversationRecall.nativeDocuments(currentTurnNativePdfs), context = this@ChatSession)
             } } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { false }
@@ -5965,7 +5965,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     )
                     replyRun.toolTurnSavedMemoryDelivery = revalidation.delivery.takeIf { it.hasContent || it.manualMemoryIds.isNotEmpty() }
                     val continuationContextWindow = apiEndpointObject
-                        ?.takeIf { it.contextWindowModelId == validatedRequest.model.id }
                         ?.contextWindowTokens
                     val activeRecall = replyRun.toolTurnRecallDelivery
                     if (activeRecall?.prompt != null) {
@@ -6322,8 +6321,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
 
                 val contextWindow = apiEndpointObject
                     ?.takeIf {
-                        it.contextWindowModelId == selectedModel &&
-                            preferences?.getApiEndpointId().orEmpty() == endpointId
+                        preferences?.getApiEndpointId().orEmpty() == endpointId
                     }
                     ?.contextWindowTokens
                 val decision = ModelContextCapacity.decide(
@@ -6569,8 +6567,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                         var updatedRecallDelivery = prepared.recallDelivery
                         val contextWindow = apiEndpointObject
                             ?.takeIf {
-                                it.contextWindowModelId == prepared.selectedModel &&
-                                    preferences?.getApiEndpointId().orEmpty() == prepared.selectedEndpointId
+                                preferences?.getApiEndpointId().orEmpty() == prepared.selectedEndpointId
                             }
                             ?.contextWindowTokens
                         val nativeDocs = LiveConversationRecall.nativeDocuments(prepared.nativePdfs)
@@ -8561,7 +8558,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 isHandsFreeEngaged(), experimentalModeOn(), preSendDeadline, recallContext
             ) { text ->
                 LiveConversationRecall.fits(request, text,
-                    apiEndpointObject?.takeIf { it.contextWindowModelId == selectedModel }?.contextWindowTokens,
+                    apiEndpointObject?.contextWindowTokens,
                     payload.frozenNativeDocuments, context = this@ChatSession)
             }
         }
@@ -8992,7 +8989,7 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                 preSendDeadline, recallContext
             ) { text ->
                 LiveConversationRecall.fits(chatCompletionRequest, text,
-                    apiEndpointObject?.takeIf { it.contextWindowModelId == model }?.contextWindowTokens,
+                    apiEndpointObject?.contextWindowTokens,
                     LiveConversationRecall.nativeDocuments(legacyConversationProjection?.nativePdfs.orEmpty()), context = this@ChatSession)
             }
         }
@@ -9064,7 +9061,6 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
                     savedMemoryDelivery = revalidation.delivery
                     val dispatchContextWindow = apiEndpointObject
                         ?.takeIf {
-                            it.contextWindowModelId == chatCompletionRequest.model.id &&
                                 (preparedTurn == null || preferences?.getApiEndpointId().orEmpty() == preparedTurn.selectedEndpointId)
                         }
                         ?.contextWindowTokens

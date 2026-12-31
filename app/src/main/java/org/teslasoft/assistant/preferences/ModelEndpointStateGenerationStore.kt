@@ -267,7 +267,7 @@ internal class ModelEndpointStateGenerationStore private constructor(
                     .toIntOrNull() ?: ApiEndpointObject.DEFAULT_RESPONSE_TIMEOUT_SECONDS
             ),
             contextWindowTokens = value("_context_window_tokens").toIntOrNull()
-                ?.takeIf { it > 0 && contextModel == model },
+                ?.takeIf { it > 0 },
             contextWindowModelId = contextModel.takeIf { it == model }.orEmpty(),
             imageCapabilityByModel = value("_image_capability_by_model"),
             pdfCapabilityByModel = value("_pdf_capability_by_model"),

@@ -244,7 +244,7 @@ internal object ParallelTurnPreparation {
             val indicator = ReasoningIndicator.forGeneration(capability, reasoning.effort)?.token
             slotInputs += ParallelSlotInput(assignment, prompt, base.attribution +
                 mapOf("responseModel" to selection.modelId) + (indicator?.let { mapOf("reasoningLevel" to it) } ?: emptyMap()))
-            val capacity = ModelContextCapacity.decide(endpoint.contextWindowTokens.takeIf { endpoint.contextWindowModelId == selection.modelId },
+            val capacity = ModelContextCapacity.decide(endpoint.contextWindowTokens,
                 RequestCapacity.approximateInputTokens(measurementPayload(base.payload, selection.modelId, messages, if (replay == null) nativeDocuments else base.payload.nativeDocuments)), maxOutputTokens)
             when (capacity) {
                 is ModelContextDecision.Block -> throw ParallelPreparationRefused(context.getString(R.string.parallel_context_block, selection.modelId))

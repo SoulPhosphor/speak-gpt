@@ -116,4 +116,10 @@
             style="@style/Widget.App.ModelPicker.Sort" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/model_browser_sort_pending"
+        style="@style/Widget.App.ModelPicker.EmptyText"
+        android:visibility="gone"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/model_browser_sort_pending" />
 </LinearLayout>

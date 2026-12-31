@@ -119,8 +119,7 @@ class RecentModelsPreferences internal constructor(
     }
 
     // Recent is stored in last-used order. Keep insertion order separately so
-    // reusing an entry cannot make it appear newly added. Older lists have only
-    // their existing order as a baseline. Removed entries leave both lists.
+    // reusing an entry cannot make it appear newly added. Older lists lack addition dates and sort alphabetically.
     internal fun insertionOrder(): List<ModelIdentity> = synchronized(lock) {
         insertionOrder(readModels().take(limit())).map { ModelIdentity(it.endpointId, it.modelId) }
     }
@@ -130,8 +129,7 @@ class RecentModelsPreferences internal constructor(
         val known = runCatching {
             gson.fromJson(preferences.getString("insertion_order", null), Array<String>::class.java)
         }.getOrNull().orEmpty().mapNotNull { byKey[it] }.distinctBy { key(it) }
-        val recorded = known.mapTo(HashSet()) { key(it) }
-        return models.filterNot { key(it) in recorded } + known
+        return known
     }
 
     fun record(model: FavoriteModelObject) {
@@ -153,7 +151,10 @@ class RecentModelsPreferences internal constructor(
      *  does. Each model's sampling fields are its saved parameters. A list
      *  whose size follows another list's setting (the Summarizer's) leaves
      *  that setting alone. */
-    fun replaceAll(limit: Int, models: List<FavoriteModelObject>) {
+    fun replaceAll(
+        limit: Int, models: List<FavoriteModelObject>,
+        additionOrder: List<ModelIdentity> = models.map { ModelIdentity(it.endpointId, it.modelId) }
+    ) {
         synchronized(lock) {
             val kept = limit.coerceIn(0, MAX_LIMIT)
             val list = models.filter { it.modelId.isNotBlank() && it.endpointId.isNotBlank() }
@@ -163,7 +164,10 @@ class RecentModelsPreferences internal constructor(
             }
             preferences.edit()
                 .putInt("limit", kept)
-                .putString("insertion_order", gson.toJson(list.map { key(it) }))
+                .putString("insertion_order", gson.toJson(
+                    additionOrder.map { key(it.endpointId, it.modelId) }.distinct()
+                        .filter { id -> list.any { key(it) == id } }
+                ))
                 .putString("models", gson.toJson(list.map { it.copy().also(::clearSampling) }))
                 .putString("saved_parameters", gson.toJson(saved))
                 .commit()
@@ -207,8 +211,10 @@ class RecentModelsPreferences internal constructor(
         // Saved parameters leave with their entry.
         val kept = models.mapTo(HashSet()) { key(it) }
         val saved = readSavedParameters()
-        val previous = insertionOrder(readModels()).map { key(it) }.filter { it in kept }
-        val inserted = models.map { key(it) }.filterNot { it in previous }
+        val before = readModels()
+        val previous = insertionOrder(before).map { key(it) }.filter { it in kept }
+        val existing = before.mapTo(HashSet()) { key(it) }
+        val inserted = models.map { key(it) }.filterNot { it in existing }
         val editor = preferences.edit().putString("models", gson.toJson(models))
             .putString("insertion_order", gson.toJson(inserted + previous))
         if (saved.keys.any { it !in kept }) {

@@ -44,6 +44,7 @@ import org.teslasoft.assistant.preferences.FavoriteModelsPreferences
 import org.teslasoft.assistant.preferences.ModelPickerScope
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.RecentModelsPreferences
+import org.teslasoft.assistant.preferences.backup.portable.RecentModelsBackup
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.dto.ApiEndpointObject
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
@@ -64,6 +65,41 @@ class ModelPickerSettingsAndProfileTest {
         SecurePrefs.clearCacheForTest()
         ApiEndpointPreferences.resetForTest()
         FavoriteModelsPreferences.resetForTest()
+    }
+
+    @Test
+    fun catalogHoldsServerOrderAndShowsNoticeUntilLastPageArrives() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val header = activity.layoutInflater.inflate(R.layout.view_model_browser_controls, null)
+            activity.setContentView(header)
+            val picker = org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog(
+                header, emptyList(), "", kotlinx.coroutines.MainScope(), {}, { _, _ -> },
+                ApiEndpointPreferences.getApiEndpointPreferences(activity), { _, _ -> })
+            fun entry(name: String) = org.teslasoft.assistant.providers.ModelBrowserEntry(
+                name, name, null, false, emptyList(), false)
+            val entries = linkedMapOf("zulu" to entry("zulu"), "bravo" to entry("bravo"))
+            org.robolectric.util.ReflectionHelpers.setField(picker, "entries", entries)
+            org.robolectric.util.ReflectionHelpers.setField(picker, "pageLoading", true)
+            org.robolectric.util.ReflectionHelpers.setField(picker, "hasModels", true)
+            val search = header.findViewById<EditText>(R.id.model_browser_search)
+            search.setText(" ")
+            header.findViewById<View>(R.id.model_browser_sort).performClick()
+            val menu = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            menu.menu.performIdentifierAction(menu.menu.getItem(1).itemId, 0)
+            menu.dismiss()
+            val message = header.findViewById<TextView>(R.id.model_browser_sort_pending)
+            assertTrue(message.isShown)
+            assertEquals(listOf("zulu", "bravo"), picker.visibleEntries().map { it.id })
+            entries["alpha"] = entry("alpha")
+            org.robolectric.util.ReflectionHelpers.setField(picker, "pageLoading", false)
+            search.setText("")
+            assertFalse(message.isShown)
+            assertEquals(listOf("alpha", "bravo", "zulu"), picker.visibleEntries().map { it.id })
+        } finally {
+            owner.pause().stop().destroy()
+        }
     }
 
     @Test
@@ -108,6 +144,59 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun endpointPresetsFollowLaterEditsExceptForOverriddenFields() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        val endpoint = ApiEndpointObject("Test", "https://example.org/", "", id = "preset",
+            model = "", temperature = 0.5f, topP = 0.8f, maxTokens = 1234, contextWindowTokens = 65536)
+        endpoints.setApiEndpointDefinition(endpoint)
+        val chat = Preferences.getPreferences(context, "preset-chat")
+        chat.setApiEndpointId(endpoint.id)
+        chat.setModel("test-model")
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        val original = FavoriteModelParameters.apiDefaults(context, "test-model", endpoint.id)
+        original.temperature = 0.2f
+        FavoriteModelParameters.retainInheritedFields(context, original)
+        favorites.addFavoriteModel(original)
+        FavoriteModelParameters.applyToChat(context, chat, "test-model", endpoint.id)
+        assertEquals(0.8f, chat.getTopP(), 0.001f)
+        endpoint.topP = 0.4f
+        endpoint.temperature = 1.1f
+        endpoint.maxTokens = 5678
+        endpoints.setApiEndpointDefinition(endpoint)
+        assertEquals(0.2f, chat.getTemperature(), 0.001f)
+        assertEquals(0.4f, chat.getTopP(), 0.001f)
+        assertEquals(5678, FavoriteModelParameters.effectiveMaxTokens(context, "test-model", endpoint.id))
+        chat.setTemperature(0.3f)
+        assertEquals(0.3f, chat.getTemperature(), 0.001f)
+        chat.setModel("another")
+        FavoriteModelParameters.applyToChat(context, chat, "another", endpoint.id)
+        assertEquals(1.1f, chat.getTemperature(), 0.001f)
+        assertEquals(65536, endpoints.getApiEndpoint(context, endpoint.id).contextWindowTokens)
+    }
+
+    @Test
+    fun favoriteAdditionDatesSurviveEditingAndReaddingGetsANewPosition() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoint = ApiEndpointObject("Test", "https://example.org/", "", id = "added")
+        ApiEndpointPreferences.getApiEndpointPreferences(context).setApiEndpointDefinition(endpoint)
+        val favorites = FavoriteModelsPreferences.getPreferences(context, ModelPickerScope.CHAT)
+        val first = FavoriteModelObject("zulu", endpoint.id)
+        favorites.addFavoriteModel(first)
+        favorites.addFavoriteModel(FavoriteModelObject("alpha", endpoint.id))
+        fun dates() = favorites.getFavoriteModels(endpoint.id).associate {
+            it.getValue("modelId") to it.getValue("addedAt").toLong()
+        }
+        val before = dates()
+        assertTrue(before.getValue("zulu") < before.getValue("alpha"))
+        favorites.addFavoriteModel(first.apply { temperature = 0.4f })
+        assertEquals(before, dates())
+        favorites.removeFavoriteModel(first.modelId, first.endpointId)
+        favorites.addFavoriteModel(first)
+        assertTrue(dates().getValue("zulu") > before.getValue("alpha"))
+    }
+
+    @Test
     fun recentReuseChangesLastUsedButKeepsInsertionOrderUntilRemoved() {
         val prefs = RecentModelsPreferences(RuntimeEnvironment.getApplication())
         prefs.setLimit(3)
@@ -117,6 +206,18 @@ class ModelPickerSettingsAndProfileTest {
         prefs.record(first)
         assertEquals(listOf("one", "two"), prefs.models().map { it.endpointId })
         assertEquals(listOf("two", "one"), prefs.insertionOrder().map { it.endpointId })
+        val context = RuntimeEnvironment.getApplication()
+        val snapshot = RecentModelsBackup.capture(context)
+        val encoded = RecentModelsBackup.encode(snapshot)
+        val restored = requireNotNull(RecentModelsBackup.parse(encoded))
+        prefs.replaceAll(3, emptyList())
+        RecentModelsBackup.apply(context, restored)
+        assertEquals(listOf("two", "one"), prefs.insertionOrder().map { it.endpointId })
+        assertEquals(listOf("one", "two"), prefs.models().map { it.endpointId })
+        encoded.remove("additionOrder")
+        val legacy = requireNotNull(RecentModelsBackup.parse(encoded))
+        assertTrue(legacy.additionOrder.isEmpty())
+        assertEquals(restored.additionOrder, RecentModelsBackup.merge(restored, legacy)?.additionOrder)
         prefs.remove(ModelIdentity("one", "alpha"))
         prefs.record(first)
         assertEquals(listOf("one", "two"), prefs.insertionOrder().map { it.endpointId })
@@ -151,7 +252,7 @@ class ModelPickerSettingsAndProfileTest {
             row("Zulu", "one"), row("alpha", "two"), row("Yeti", "two", true),
             row("apple", "one", true), row("Zebra", "one", true))
         val used = mapOf(rows[3].identity to 0, rows[2].identity to 1, rows[7].identity to 2)
-        val sort = SavedModelPickerAdapter.Sort.favoriteOptions.first()
+        val sort = SavedModelPickerAdapter.Sort.savedOptions.first()
         fun ordered(history: Map<ModelIdentity, Int>) =
             sort.ordered(rows, emptyMap(), history).map { it.identity }
         assertEquals(listOf(7, 6, 5, 3, 2, 4, 1, 0).map { rows[it].identity }, ordered(used))
@@ -300,10 +401,12 @@ class ModelPickerSettingsAndProfileTest {
             editor.findViewById<EditText>(R.id.field_label).setText("Studio")
             editor.findViewById<EditText>(R.id.field_host).setText("https://generativelanguage.googleapis.com/v1beta/openai/")
             editor.findViewById<EditText>(R.id.field_max_tokens).setText("2048")
+            editor.findViewById<EditText>(R.id.field_context_window).setText("65536")
             editor.findViewById<View>(R.id.btn_save).performClick()
             val saved = endpoints.getApiEndpointsList(context).single { it.label == "Studio" }
             assertTrue(saved.model.isBlank())
             assertEquals(2048, saved.maxTokens)
+            assertEquals(65536, saved.contextWindowTokens)
         } finally {
             owner.destroy()
         }

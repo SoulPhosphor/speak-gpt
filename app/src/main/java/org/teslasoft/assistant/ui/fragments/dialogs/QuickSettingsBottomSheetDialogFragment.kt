@@ -1179,6 +1179,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     }
 
     private fun refreshEndpointControls() {
+        refreshSamplingControlsFromPreferences()
         saveParametersLink?.refresh()
         shouldForceUpdate = true
         updateListener?.onUpdate()

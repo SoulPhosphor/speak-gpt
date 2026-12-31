@@ -1316,7 +1316,7 @@ class Preferences internal constructor(
      * @return frequency penalty
      * */
     fun getFrequencyPenalty() : Float {
-        return getString("frequency_penalty", "0.0").toFloat()
+        return samplingValue("frequency_penalty", 0f)
     }
 
     /**
@@ -1334,7 +1334,7 @@ class Preferences internal constructor(
      * @return presence penalty
      * */
     fun getPresencePenalty() : Float {
-        return getString("presence_penalty", "0.0").toFloat()
+        return samplingValue("presence_penalty", 0f)
     }
 
     /**
@@ -1342,8 +1342,24 @@ class Preferences internal constructor(
      *
      * @return temperature
      * */
-    fun getTemperature() : Float {
-        return getString("temperature", "0.7").toFloat()
+    fun getTemperature() : Float = samplingValue("temperature", 0.7f)
+
+    private fun samplingValue(key: String, fallback: Float): Float {
+        preferences.getString(key, null)?.toFloatOrNull()?.let { return it }
+        val context = diagnosticContext ?: return fallback
+        if (chatId.isBlank()) return fallback
+        return ApiEndpointPreferences.getApiEndpointPreferences(context)
+            .samplingDefault(getApiEndpointId(), key) ?: fallback
+    }
+
+    /** A missing field follows the endpoint until the user overrides it. */
+    internal fun applyModelSampling(values: org.teslasoft.assistant.preferences.dto.FavoriteModelObject?) {
+        preferences.edit {
+            putString("temperature", values?.temperature?.toString())
+            putString("topP", values?.topP?.toString())
+            putString("frequency_penalty", values?.frequencyPenalty?.toString())
+            putString("presence_penalty", values?.presencePenalty?.toString())
+        }
     }
 
     /**
@@ -1377,7 +1393,7 @@ class Preferences internal constructor(
      * @return top P
      * */
     fun getTopP() : Float {
-        return getString("topP", "1").toFloat()
+        return samplingValue("topP", 1f)
     }
 
     /**

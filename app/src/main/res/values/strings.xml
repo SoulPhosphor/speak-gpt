@@ -4656,6 +4656,7 @@
     <string name="model_browser_search_providers">Search providers</string>
     <string name="model_browser_new">New</string>
     <string name="model_browser_free">Free</string>
+    <string name="model_browser_sort_pending">Catalog is still loading. Sorting will apply when finished.</string>
     <string name="model_browser_catalog_order">Catalog Order</string>
     <string name="model_browser_alphabetical">A–Z</string>
     <string name="model_settings_enabled_title">Enable Model Settings</string>

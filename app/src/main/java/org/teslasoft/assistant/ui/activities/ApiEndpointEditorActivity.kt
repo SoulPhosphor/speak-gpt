@@ -333,7 +333,6 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         fieldMaxTokens?.setText(endpoint.maxTokens.toString())
         fieldContextWindow?.setText(
             endpoint.contextWindowTokens
-                ?.takeIf { endpoint.contextWindowModelId == storedModel }
                 ?.toString()
                 .orEmpty()
         )
@@ -526,13 +525,8 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
             // Rename keeps the same id; a new profile carries "" and is minted an
             // id (or the reserved Default id) on first save.
             id = endpointId,
-            contextWindowTokens = if (effectivePathChanged) null else fieldContextWindow?.text.toString()
-                .trim().toIntOrNull()?.takeIf { it > 0 },
-            contextWindowModelId = if (effectivePathChanged || fieldContextWindow?.text.toString().isBlank()) {
-                ""
-            } else {
-                storedModel
-            },
+            contextWindowTokens = fieldContextWindow?.text?.toString()?.trim()?.toIntOrNull()?.takeIf { it > 0 },
+            contextWindowModelId = "",
             imageCapabilityByModel = if (effectivePathChanged) "" else currentCapabilityJson,
             pdfCapabilityByModel = if (effectivePathChanged) "" else currentPdfCapabilityJson,
             toolCapabilityByModel = if (effectivePathChanged) "" else currentToolCapabilityJson,

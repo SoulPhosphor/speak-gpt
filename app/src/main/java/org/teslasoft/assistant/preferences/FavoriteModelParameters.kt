@@ -101,6 +101,21 @@ object FavoriteModelParameters {
     ): FavoriteModelObject =
         saved(context, modelId, endpointId, scope) ?: defaults(context, modelId, endpointId, scope)
 
+    /** Saving a provider or one slider must not freeze every other endpoint
+     *  preset. An existing explicit override stays explicit even if it now
+     *  matches the endpoint. */
+    internal fun retainInheritedFields(context: Context, values: FavoriteModelObject) {
+        val savedValues = saved(context, values.modelId, values.endpointId)
+        val defaults = apiDefaults(context, values.modelId, values.endpointId)
+        if (savedValues?.temperature == null && values.temperature == defaults.temperature) values.temperature = null
+        if (savedValues?.topP == null && values.topP == defaults.topP) values.topP = null
+        if (savedValues?.frequencyPenalty == null && values.frequencyPenalty == defaults.frequencyPenalty)
+            values.frequencyPenalty = null
+        if (savedValues?.presencePenalty == null && values.presencePenalty == defaults.presencePenalty)
+            values.presencePenalty = null
+        if (savedValues?.maxTokens == null && values.maxTokens == defaults.maxTokens) values.maxTokens = null
+    }
+
     /** A background job's current parameters: what its requests send, as
      *  shown on its settings screen. */
     fun live(context: Context, scope: ModelPickerScope): FavoriteModelObject {
@@ -173,13 +188,9 @@ object FavoriteModelParameters {
      *  while Enable Model Settings is off. */
     fun applyToChat(context: Context, preferences: Preferences, modelId: String, endpointId: String) {
         if (modelId.isBlank() || endpointId.isBlank() || !isEnabled(context)) return
-        val parameters = startingParameters(context, modelId, endpointId)
-        val defaults = apiDefaults(context, modelId, endpointId)
-        preferences.setStreaming(parameters.streaming ?: defaults.streaming ?: true)
-        preferences.setTemperature(parameters.temperature ?: defaults.temperature!!)
-        preferences.setTopP(parameters.topP ?: defaults.topP!!)
-        preferences.setFrequencyPenalty(parameters.frequencyPenalty ?: defaults.frequencyPenalty!!)
-        preferences.setPresencePenalty(parameters.presencePenalty ?: defaults.presencePenalty!!)
+        val parameters = saved(context, modelId, endpointId)
+        preferences.setStreaming(parameters?.streaming ?: Preferences.getPreferences(context, "").getStreaming())
+        preferences.applyModelSampling(parameters)
     }
 
     /** True when this model's parameters have somewhere to be saved: its

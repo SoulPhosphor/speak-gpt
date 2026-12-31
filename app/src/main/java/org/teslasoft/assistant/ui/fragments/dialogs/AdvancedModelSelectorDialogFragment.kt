@@ -318,6 +318,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
     private var favoriteSort = SavedModelPickerAdapter.Sort.LAST_USED
     private var recentSort = SavedModelPickerAdapter.Sort.LAST_USED
+    private var favoriteAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var recentAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var pickerTab = PickerTab.FAVORITES
     private var savedModelAdapter: SavedModelPickerAdapter? = null
@@ -413,7 +414,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 pendingConfigurationKind = savedInstanceState.getString("parallelConfigurationKind")
             }
         }
-        favoriteSort = SavedModelPickerAdapter.Sort.favoriteOptions.firstOrNull {
+        favoriteSort = SavedModelPickerAdapter.Sort.savedOptions.firstOrNull {
             it.name == savedInstanceState?.getString("favoriteSort")
         } ?: favoriteSort
         recentSort = SavedModelPickerAdapter.Sort.entries.firstOrNull {
@@ -1091,8 +1092,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         if (chatPicker) {
             view.findViewById<View>(R.id.model_picker_sort).setOnClickListener { anchor ->
                 val tab = pickerTab
-                val options = if (tab == PickerTab.FAVORITES) SavedModelPickerAdapter.Sort.favoriteOptions
-                    else SavedModelPickerAdapter.Sort.entries
+                val options = SavedModelPickerAdapter.Sort.savedOptions
                 val popup = org.teslasoft.assistant.ui.util.CompactActionPopup(ctx, anchor)
                 options.forEachIndexed { index, option -> popup.add(index + 1, index, getString(option.label)) }
                 popup.onAction { id ->
@@ -1508,6 +1508,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             ModelIdentity(it["endpointId"].orEmpty(), it["modelId"].orEmpty())
         }
         savedModels = saved
+        favoriteAdditionRanks = saved.mapNotNull { (identity, entry) ->
+            entry["addedAt"]?.toLongOrNull()?.let { identity to it }
+        }.sortedByDescending { it.second }.withIndex().associate { it.value.first to it.index }
         val providerNames = RecentOnlyProvidersStore.get(context, scope)
         val availabilityStore = org.teslasoft.assistant.providers.ProviderAvailabilityStore.get(context)
         val reasoningByEndpoint = mutableMapOf<String, EndpointReasoningCapabilityIndex>()
@@ -1665,7 +1668,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
                     val used = recentRows.withIndex().associate { it.value.identity to it.index }
-                    adapter.submit(favoriteSort.ordered(favoriteRows, emptyMap(), used), query, SavedModelPickerAdapter.Source.FAVORITES)
+                    adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, used), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
                 PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
                     recentRows.withIndex().associate { it.value.identity to it.index }),
