@@ -17,6 +17,7 @@
 package org.teslasoft.assistant.preferences.backup.portable
 
 import android.content.Context
+import org.teslasoft.assistant.preferences.FavoriteModelUsage
 import org.json.JSONArray
 import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.json.JSONObject
@@ -49,12 +50,12 @@ object RecentModelsBackup {
         val recents = RecentModelsPreferences(context, scope).history()
         val providerStore = RecentOnlyProvidersStore.get(context, scope)
         return Snapshot(recents.limit, recents.models, providerStore.exportRecents(), providerStore.exportNames(), recents.additionOrder,
-            RecentModelsPreferences(context, scope).favoriteOrder())
+            FavoriteModelUsage(context, scope).ordered())
     }
 
     fun apply(context: Context, snapshot: Snapshot, scope: ModelPickerScope = ModelPickerScope.CHAT) {
         RecentModelsPreferences(context, scope).replaceAll(snapshot.limit, snapshot.models, snapshot.additionOrder)
-        RecentModelsPreferences(context, scope).replaceFavoriteOrder(snapshot.favoriteUsage)
+        FavoriteModelUsage(context, scope).restore(snapshot.favoriteUsage)
         RecentOnlyProvidersStore.get(context, scope).replaceAll(snapshot.providers, snapshot.names)
     }
 
