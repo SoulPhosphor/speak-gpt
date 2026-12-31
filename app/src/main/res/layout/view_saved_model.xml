@@ -102,16 +102,17 @@
 
         <ImageButton
             android:id="@id/btn_reasoning_settings"
-            style="@style/Widget.App.ModelPicker.Action"
+            style="@style/Widget.App.ModelPicker.Action.FullHeight"
             android:src="@drawable/ic_lightbulb"
             android:contentDescription="@string/reasoning_settings_bulb_desc" />
 
         <FrameLayout
             android:id="@+id/model_picker_routing_frame"
-            style="@style/Widget.App.ModelPicker.RoutingFrame">
+            style="@style/Widget.App.ModelPicker.RoutingFrame"
+            android:layout_height="match_parent">
             <ImageButton
                 android:id="@id/btn_routing_settings"
-                style="@style/Widget.App.ModelPicker.Action"
+                style="@style/Widget.App.ModelPicker.Action.FullHeight"
                 android:src="@drawable/ic_settings_outline" />
         </FrameLayout>
 
