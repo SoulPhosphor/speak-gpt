@@ -37,6 +37,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.ui.fragments.dialogs.AdvancedModelSelectorDialogFragment
 import org.teslasoft.assistant.preferences.ApiEndpointPreferences
 import org.teslasoft.assistant.preferences.FavoriteModelParameters
 import org.teslasoft.assistant.preferences.FavoriteModelsPreferences
@@ -138,6 +139,50 @@ class ModelPickerSettingsAndProfileTest {
         assertEquals(forward, sorted(SavedModelPickerAdapter.Sort.OLDEST))
         assertEquals(reverse, sorted(SavedModelPickerAdapter.Sort.NEWEST))
         assertEquals(listOf("alpha", "zulu", "delta", "Bravo"), sorted(SavedModelPickerAdapter.Sort.LAST_USED))
+    }
+
+    @Test
+    fun favoriteProviderChangesStayInPickerUntilCardTap() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val endpoint = ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "",
+                id = "provider-choice", identity = ApiEndpointObject.IDENTITY_OPENROUTER)
+            ApiEndpointPreferences.getApiEndpointPreferences(activity).setApiEndpointDefinition(endpoint)
+            val favorites = FavoriteModelsPreferences.getPreferences(activity, ModelPickerScope.CHAT)
+            favorites.addFavoriteModel(FavoriteModelObject("test-model", endpoint.id,
+                routingType = FavoriteModelObject.ROUTING_PREFERRED,
+                providerOrder = listOf("deepinfra", "crusoe")))
+            val manager = activity.supportFragmentManager
+            val results = mutableListOf<String>()
+            manager.setFragmentResultListener(AdvancedModelSelectorDialogFragment.CHAT_SELECTION_RESULT, activity) { _, result ->
+                results.add(result.getString(AdvancedModelSelectorDialogFragment.SELECTED_MODEL).orEmpty())
+            }
+            val picker = AdvancedModelSelectorDialogFragment.newChatEndpointPicker("provider-test", endpoint.id)
+            picker.showNow(manager, "provider-picker")
+            val list = picker.requireView().findViewById<android.widget.ListView>(R.id.voices_list)
+            val root = android.widget.FrameLayout(activity)
+            activity.setContentView(root)
+            fun bind(): View {
+                root.removeAllViews()
+                return list.adapter.getView(0, null, list).also { root.addView(it) }
+            }
+            val first = bind()
+            first.findViewById<View>(R.id.model_picker_provider_dropdown).performClick()
+            val popup = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            popup.menu.performIdentifierAction(popup.menu.getItem(0).itemId, 0)
+            popup.dismiss()
+            assertEquals(listOf("crusoe", "deepinfra"), favorites.getFavorite("test-model", endpoint.id)?.providerOrder)
+            assertTrue(results.isEmpty())
+            assertTrue(picker.requireDialog().isShowing)
+            val refreshed = bind()
+            assertTrue(refreshed.findViewById<TextView>(R.id.model_picker_provider_dropdown)
+                .text.toString().contains("crusoe", ignoreCase = true))
+            refreshed.findViewById<View>(R.id.model_picker_card).performClick()
+            assertEquals(listOf("test-model"), results)
+        } finally {
+            owner.pause().stop().destroy()
+        }
     }
 
     @Test

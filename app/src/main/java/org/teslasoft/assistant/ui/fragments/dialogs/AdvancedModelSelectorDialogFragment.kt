@@ -1411,9 +1411,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     private fun chatIdForRouting(): String =
         if (chatPicker && !modelRulePicker && !parallelPicker) requireArguments().getString("chatId").orEmpty() else ""
 
-    /** A provider picked from a row's dropdown selects the model with it. On a
-     *  Favorites row it becomes the favorite's provider; on a Recent row only
-     *  the chat uses it. */
+    /** Favorites save the dropdown choice in place. Only a separate card tap
+     *  commits the model to Quick Settings. Recent keeps its one-use selection. */
     private fun pickProvider(row: SavedModelPickerAdapter.Row, source: SavedModelPickerAdapter.Source, slug: String) {
         val target = row.identity
         if (row.supportsServiceTier) {
@@ -1434,7 +1433,6 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 favorites.addFavoriteModel(favorite, carryRecentRouting = false)
                 reloadSavedModelRows()
                 render()
-                handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Saved)
             } else {
                 val routing = row.settings.copy().apply { serviceTier = tier.serialized }
                 if (dedicatedPicker) DedicatedModelRouting.of(scope).recordRecent(requireContext(), routing)
@@ -1489,7 +1487,6 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             reloadSavedModelRows()
             render()
-            handleModelSelection(target.modelId, target.endpointId, RoutingChoice.Saved)
         } else {
             val routing = row.settings.copy().apply {
                 routingType = FavoriteModelObject.ROUTING_ONLY
