@@ -110,10 +110,24 @@ class ModelSettingsStorageTest {
     }
 
     @Test
+    fun oldZeroLimitAllowsOneEntryAndAnEmptyList() {
+        val prefs = FakeSharedPreferences()
+        prefs.edit().putInt("limit", 0).apply()
+        val recents = RecentModelsPreferences(prefs)
+        assertEquals(1, recents.limit())
+        assertEquals(0, recents.models().size)
+        recents.record(FavoriteModelObject("model-a", "ep-1"))
+        assertEquals("model-a", recents.models().single().modelId)
+    }
+
+    @Test
     fun loweringTheRecentLimitDropsSavedSettingsWithTheModels() {
         val recents = RecentModelsPreferences(FakeSharedPreferences())
         recents.setSavedParameters(identity, FavoriteModelObject("model-a", "ep-1").apply { temperature = 0.4f })
-        recents.setLimit(0)
+        recents.record(FavoriteModelObject("model-b", "ep-1"))
+        recents.record(FavoriteModelObject("model-c", "ep-2"))
+        recents.setLimit(1)
+        assertEquals(setOf("model-b", "model-c"), recents.models().map { it.modelId }.toSet())
         recents.setLimit(20)
         recents.record(FavoriteModelObject("model-a", "ep-1"))
         assertNull(recents.savedParameters(identity))
