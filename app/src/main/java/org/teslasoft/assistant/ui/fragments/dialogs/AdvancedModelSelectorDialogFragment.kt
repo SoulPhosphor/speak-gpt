@@ -318,6 +318,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
     private var favoriteSort = SavedModelPickerAdapter.Sort.LAST_USED
     private var recentSort = SavedModelPickerAdapter.Sort.LAST_USED
+    private var favoriteUsageRanks = emptyMap<ModelIdentity, Int>()
     private var favoriteAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var recentAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var pickerTab = PickerTab.FAVORITES
@@ -1523,6 +1524,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             ModelIdentity(it["endpointId"].orEmpty(), it["modelId"].orEmpty())
         }
         savedModels = saved
+        // Reuse the same ordering snapshot while filtering or typing a search.
+        favoriteUsageRanks = org.teslasoft.assistant.preferences.FavoriteModelUsage(context, scope)
+            .ordered().withIndex().associate { it.value to it.index }
         favoriteAdditionRanks = saved.mapNotNull { (identity, entry) ->
             entry["addedAt"]?.toLongOrNull()?.let { identity to it }
         }.sortedByDescending { it.second }.withIndex().associate { it.value.first to it.index }
@@ -1683,9 +1687,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
-                    val used = org.teslasoft.assistant.preferences.FavoriteModelUsage(requireContext(), scope).ordered()
-                        .withIndex().associate { it.value to it.index }
-                    adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, used), query, SavedModelPickerAdapter.Source.FAVORITES)
+                    adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, favoriteUsageRanks), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
                 PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
                     recentRows.withIndex().associate { it.value.identity to it.index }),
