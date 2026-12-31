@@ -1259,7 +1259,7 @@ Helper Settings.
 
 `Widget.App.Dropdown.CanonicalValue`
 
-Every dropdown in the app uses this one visual family. A screen may arrange the
+Standard dropdowns use this visual family. See the compact Favorites card exception below. A screen may arrange the
 control differently when its context requires it, but it must not fork the
 dropdown's border, background, height, typography, spacing, chevron, open-state
 geometry, disabled treatment, or interaction feedback.
@@ -1283,7 +1283,16 @@ styles the short names.
 - Use the app's default background color through a theme role. All dropdowns
   use the same background; do not derive it from the surrounding card, row, or
   tile.
-- Use one shared height everywhere.
+- Use the Quick Settings standard. The closed control and each open menu option
+  are 40dp high with 14sp text at the default font scale. A standard inline
+  row adds 8dp above and below the control, giving a 56dp row before any
+  separate section gap. Keep the control height separate from row padding.
+- Use `Widget.App.Dropdown.Row` for shared vertical padding and
+  `Widget.App.Dropdown.Inline` for the control. Quick Settings inherits these
+  through its segment and tile styles. In horizontal LinearLayouts use
+  `Widget.App.Dropdown.Row.Horizontal` and `Widget.App.Dropdown.Inline.Fill`,
+  as in AI Model Settings. Change the shared styles instead of adding local
+  heights or padding.
 - Left-align the value with deliberate internal breathing room on the left.
   Reserve separate space on the right for the chevron so text can never overlap
   it.
@@ -1407,16 +1416,15 @@ the voice model picker.
 
 #### Compact provider dropdown in a model picker card
 
-`Widget.App.ModelPicker.SubtitleLine` holds a saved model card's subtitle:
-`Widget.App.ModelPicker.SubtitleText` for "API profile ·" and, when the card
-has providers to choose from, `Widget.App.ModelPicker.ProviderDropdown` for the
-provider (owner request, Nov 7 2026). The compact dropdown keeps the
-subtitle's own text size and color and adds the small V chevron
-(`ic_chevron_down_compact`), with no border or box, so the card keeps its
-height. It opens the shared `AppDropdown` menu. When there is nothing to
-choose, the same line shows the provider as plain `SubtitleText`. Favorites
-cards list the model's favorite providers; Recent cards list the last five
-providers used with the model.
+Favorites uses `Widget.App.ModelPicker.FavoriteProvider` for the provider or
+service tier beside the API profile. This is an exception to the standard
+closed control. Use the card subtitle font, one line, no chevron, 6dp on
+each side and 1dp above and below. The outline wraps the label within the
+available space. Long names truncate at the end. Keep the open menu wide
+enough for alternative names independently of the closed label.
+
+Recent retains `Widget.App.ModelPicker.ProviderDropdown`. Both cards show
+plain subtitle text when there are no alternatives.
 
 #### Search pill (dropdown joined to a search field)
 
