@@ -17,7 +17,6 @@ import org.teslasoft.assistant.preferences.ModelPickerScope
 import org.teslasoft.assistant.ui.activities.ModelParametersActivity
 import org.teslasoft.assistant.ui.activities.ReasoningSettingsActivity
 import org.teslasoft.assistant.ui.util.CompactActionPopup
-import org.teslasoft.assistant.ui.widgets.AppDropdown
 
 internal class SavedModelPickerAdapter(
     private val context: Context,
@@ -42,6 +41,26 @@ internal class SavedModelPickerAdapter(
 ) : BaseAdapter() {
 
     enum class Source { FAVORITES, RECENT, CATALOG }
+
+    enum class Sort(val label: Int) {
+        NEWEST(R.string.mem_filter_sort_newest),
+        OLDEST(R.string.mem_filter_sort_oldest),
+        A_Z(R.string.provider_filter_a_to_z),
+        Z_A(R.string.provider_filter_z_to_a),
+        LAST_USED(R.string.model_picker_last_used);
+
+        fun ordered(rows: List<Row>, added: Map<ModelIdentity, Int>, used: Map<ModelIdentity, Int>): List<Row> {
+            // Both ranks start at zero. Keep unrecorded models together at the end.
+            val secondary = when (this) {
+                NEWEST -> compareBy<Row> { added[it.identity] ?: Int.MAX_VALUE }
+                OLDEST -> compareByDescending<Row> { added[it.identity] ?: -1 }
+                A_Z -> compareBy<Row> { it.identity.modelId.lowercase() }
+                Z_A -> compareByDescending<Row> { it.identity.modelId.lowercase() }
+                LAST_USED -> compareBy<Row> { used[it.identity] ?: Int.MAX_VALUE }
+            }
+            return rows.sortedWith(compareByDescending<Row> { it.pinned }.then(secondary))
+        }
+    }
 
     data class Row(
         val settings: FavoriteModelObject,
@@ -117,30 +136,30 @@ internal class SavedModelPickerAdapter(
         holder.profile.text = if (catalog) null
             else context.getString(R.string.model_picker_profile_prefix, row.profileName)
         // The provider part is a dropdown when the row has providers (or service tiers) to pick.
-        val hasProviderChoice = providerControls && !catalog && row.providerOptions.isNotEmpty()
+        val current = when {
+            row.supportsServiceTier -> settings.serviceTier
+            settings.routingType == FavoriteModelObject.ROUTING_PREFERRED -> settings.providerOrder.firstOrNull()
+            settings.routingType == FavoriteModelObject.ROUTING_ONLY -> settings.selectedProvider
+            else -> null
+        }
+        val alternatives = row.providerOptions.indices.filterNot {
+            row.providerOptions[it].equals(current, ignoreCase = true)
+        }
+        val hasProviderChoice = providerControls && !catalog && alternatives.isNotEmpty()
         holder.route.isVisible = providerControls && !catalog && !hasProviderChoice
         holder.route.text = row.routingLabel
         holder.providerDropdown.isVisible = hasProviderChoice
         holder.providerDropdown.text = row.routingLabel
         holder.providerDropdown.contentDescription =
             context.getString(R.string.model_picker_provider_desc, target.modelId)
-        holder.providerDropdown.setOnClickListener {
-            val current = when {
-                row.supportsServiceTier ->
-                    row.providerOptions.indexOfFirst { it.equals(settings.serviceTier, ignoreCase = true) }
-                settings.routingType == FavoriteModelObject.ROUTING_PREFERRED ->
-                    row.providerOptions.indexOfFirst {
-                        it.equals(settings.providerOrder.firstOrNull().orEmpty(), ignoreCase = true)
-                    }
-                else ->
-                    row.providerOptions.indexOfFirst {
-                        settings.routingType == FavoriteModelObject.ROUTING_ONLY &&
-                            it.equals(settings.selectedProvider, ignoreCase = true)
-                    }
-            }
-            AppDropdown.show(holder.providerDropdown, row.providerNames, current, outlineAnchor = false) { position ->
-                onProvider(row, source, row.providerOptions[position])
-            }
+        holder.providerDropdown.setOnClickListener { anchor ->
+            // Size the menu to provider names, even when the active name is short.
+            val popup = CompactActionPopup(context, anchor)
+            alternatives.forEachIndexed { order, index -> popup.add(index + 1, order, row.providerNames[index]) }
+            popup.onAction { id ->
+                onProvider(row, source, row.providerOptions[id - 1])
+                true
+            }.show()
         }
         holder.warning.isVisible = !catalog && target in unavailable
 

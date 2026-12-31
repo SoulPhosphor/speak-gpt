@@ -47,7 +47,9 @@ internal class ModelPickerCatalog(
 
     private enum class Sort(val label: Int) {
         CATALOG(R.string.model_browser_catalog_order),
-        ALPHABETICAL(R.string.model_browser_alphabetical),
+        ALPHABETICAL(R.string.provider_filter_a_to_z),
+        REVERSE(R.string.provider_filter_z_to_a),
+        OLDEST(R.string.mem_filter_sort_oldest),
         NEWEST(R.string.mem_filter_sort_newest)
     }
 
@@ -56,7 +58,6 @@ internal class ModelPickerCatalog(
     private val searchScope = header.findViewById<TextView>(R.id.model_browser_search_scope)
     private val searchDivider = header.findViewById<View>(R.id.model_browser_search_divider)
     private val searchField = header.findViewById<TextInputEditText>(R.id.model_browser_search)
-    private val manualToggle = header.findViewById<View>(R.id.model_browser_manual_toggle)
     private val manualRow = header.findViewById<View>(R.id.model_browser_manual_row)
     private val manualField = header.findViewById<TextInputEditText>(R.id.model_browser_manual_field)
     private val manualEnter = header.findViewById<View>(R.id.model_browser_manual_enter)
@@ -66,8 +67,7 @@ internal class ModelPickerCatalog(
             header.findViewById<TextView>(it)
         }
     )
-    private val sortRow = header.findViewById<View>(R.id.model_browser_sort_row)
-    private val sortValue = header.findViewById<TextView>(R.id.model_browser_sort)
+    private val sortValue = header.findViewById<View>(R.id.model_browser_sort)
     private var client: ModelBrowserCatalogClient? = null
     private var pageJob: Job? = null
     private var directoryJob: Job? = null
@@ -123,8 +123,7 @@ internal class ModelPickerCatalog(
                 onManualModelSubmitted?.invoke(selected, typed)
             }
         }
-        manualToggle.isVisible = onManualModelSubmitted != null
-        manualToggle.setOnClickListener {
+        fun toggleManualEntry() {
             val opening = !manualRow.isVisible
             manualRow.isVisible = opening
             val imm = header.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
@@ -160,11 +159,26 @@ internal class ModelPickerCatalog(
         }
         sortValue.setOnClickListener {
             val options = sortOptions()
-            AppDropdown.show(sortValue, options.map { text(it.label) }, options.indexOf(sort)) { index ->
-                sort = options[index]
-                if (client?.supportsServerSearch == true) reloadPage()
-                else update()
+            val popup = org.teslasoft.assistant.ui.util.CompactActionPopup(header.context, sortValue)
+            options.forEachIndexed { index, option ->
+                popup.add(index + 1, index, text(option.label))
             }
+            if (onManualModelSubmitted != null) {
+                popup.add(options.size + 1, options.size, text(
+                    if (manualRow.isVisible) R.string.model_browser_hide_manual else R.string.model_browser_manual_toggle_desc
+                ))
+            }
+            popup.onAction { id ->
+                val chosen = options.getOrNull(id - 1)
+                if (chosen == null) toggleManualEntry()
+                else if (chosen != sort) {
+                    val changeServerOrder = client?.supportsServerSearch == true && filter != Filter.NEW &&
+                        (sort == Sort.NEWEST || chosen == Sort.NEWEST)
+                    sort = chosen
+                    if (changeServerOrder) reloadPage() else update()
+                }
+                true
+            }.show()
         }
         renderControls()
     }
@@ -172,6 +186,8 @@ internal class ModelPickerCatalog(
     fun restart() {
         stop()
         val selected = profile ?: return
+        manualField.text?.clear()
+        manualRow.isVisible = false
         entries.clear()
         providerDirectory = emptyList()
         providerMatches = emptySet()
@@ -269,6 +285,8 @@ internal class ModelPickerCatalog(
         return when (sort) {
             Sort.CATALOG -> visible
             Sort.ALPHABETICAL -> visible.sortedBy { it.id.lowercase() }
+            Sort.REVERSE -> visible.sortedByDescending { it.id.lowercase() }
+            Sort.OLDEST -> visible.sortedWith(compareBy<ModelBrowserEntry> { it.created == null }.thenBy { it.created })
             Sort.NEWEST -> if (client?.supportsServerSearch == true) visible
                 else visible.sortedWith(compareByDescending { it.created })
         }
@@ -417,13 +435,13 @@ internal class ModelPickerCatalog(
     }
 
     private fun sortOptions(): List<Sort> = buildList {
-        if (filter == Filter.NEW && client?.supportsServerSearch == true) {
+        if (filter != Filter.NEW || client?.supportsServerSearch != true) add(Sort.CATALOG)
+        add(Sort.ALPHABETICAL)
+        add(Sort.REVERSE)
+        if (hasDates) {
             add(Sort.NEWEST)
-            return@buildList
+            if (!paginated) add(Sort.OLDEST)
         }
-        add(Sort.CATALOG)
-        if (!paginated) add(Sort.ALPHABETICAL)
-        if (hasDates && (!paginated || client?.supportsServerSearch == true)) add(Sort.NEWEST)
     }
 
     private fun renderControls() {
@@ -444,8 +462,8 @@ internal class ModelPickerCatalog(
             }
         }
         filterButtons.firstOrNull { it.first == filter }?.second?.let { filterRow.select(it, animate = true) }
-        sortRow.isVisible = hasModels && sortOptions().size > 1
-        sortValue.setText(sort.label)
+        sortValue.isVisible = hasModels || onManualModelSubmitted != null
+        sortValue.contentDescription = text(R.string.mem_filter_sort) + ", " + text(sort.label)
     }
 
     private fun update() {

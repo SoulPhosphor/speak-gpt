@@ -118,6 +118,22 @@ class RecentModelsPreferences internal constructor(
         }
     }
 
+    // Recent is stored in last-used order. Keep insertion order separately so
+    // reusing an entry cannot make it appear newly added. Older lists have only
+    // their existing order as a baseline. Removed entries leave both lists.
+    internal fun insertionOrder(): List<ModelIdentity> = synchronized(lock) {
+        insertionOrder(readModels().take(limit())).map { ModelIdentity(it.endpointId, it.modelId) }
+    }
+
+    private fun insertionOrder(models: List<FavoriteModelObject>): List<FavoriteModelObject> {
+        val byKey = models.associateBy { key(it) }
+        val known = runCatching {
+            gson.fromJson(preferences.getString("insertion_order", null), Array<String>::class.java)
+        }.getOrNull().orEmpty().mapNotNull { byKey[it] }.distinctBy { key(it) }
+        val recorded = known.mapTo(HashSet()) { key(it) }
+        return models.filterNot { key(it) in recorded } + known
+    }
+
     fun record(model: FavoriteModelObject) {
         synchronized(lock) {
             val limit = limit()
@@ -147,6 +163,7 @@ class RecentModelsPreferences internal constructor(
             }
             preferences.edit()
                 .putInt("limit", kept)
+                .putString("insertion_order", gson.toJson(list.map { key(it) }))
                 .putString("models", gson.toJson(list.map { it.copy().also(::clearSampling) }))
                 .putString("saved_parameters", gson.toJson(saved))
                 .commit()
@@ -190,7 +207,10 @@ class RecentModelsPreferences internal constructor(
         // Saved parameters leave with their entry.
         val kept = models.mapTo(HashSet()) { key(it) }
         val saved = readSavedParameters()
+        val previous = insertionOrder(readModels()).map { key(it) }.filter { it in kept }
+        val inserted = models.map { key(it) }.filterNot { it in previous }
         val editor = preferences.edit().putString("models", gson.toJson(models))
+            .putString("insertion_order", gson.toJson(inserted + previous))
         if (saved.keys.any { it !in kept }) {
             editor.putString("saved_parameters", gson.toJson(saved.filterKeys { it in kept }))
         }

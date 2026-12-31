@@ -316,6 +316,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
      *  View All picker in a background job's scope). */
     private val dedicatedPicker: Boolean
         get() = chatPicker && scope.isDedicated && !providerScreenPicker && !endpointEditorPicker
+    private var favoriteSort = SavedModelPickerAdapter.Sort.OLDEST
+    private var recentSort = SavedModelPickerAdapter.Sort.LAST_USED
+    private var recentAdditionRanks = emptyMap<ModelIdentity, Int>()
     private var pickerTab = PickerTab.FAVORITES
     private var savedModelAdapter: SavedModelPickerAdapter? = null
     private var catalog: ModelPickerCatalog? = null
@@ -410,6 +413,12 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 pendingConfigurationKind = savedInstanceState.getString("parallelConfigurationKind")
             }
         }
+        favoriteSort = SavedModelPickerAdapter.Sort.entries.firstOrNull {
+            it.name == savedInstanceState?.getString("favoriteSort")
+        } ?: favoriteSort
+        recentSort = SavedModelPickerAdapter.Sort.entries.firstOrNull {
+            it.name == savedInstanceState?.getString("recentSort")
+        } ?: recentSort
         pickerTab = PickerTab.entries.firstOrNull {
             it.name == (savedInstanceState?.getString(STATE_PICKER_TAB) ?: arguments?.getString(ARG_START_TAB))
         } ?: PickerTab.FAVORITES
@@ -1080,6 +1089,19 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
         }
         if (chatPicker) {
+            view.findViewById<View>(R.id.model_picker_sort).setOnClickListener { anchor ->
+                val tab = pickerTab
+                val options = SavedModelPickerAdapter.Sort.entries
+                val popup = org.teslasoft.assistant.ui.util.CompactActionPopup(ctx, anchor)
+                options.forEachIndexed { index, option -> popup.add(index + 1, index, getString(option.label)) }
+                popup.onAction { id ->
+                    if (tab == PickerTab.FAVORITES) favoriteSort = options[id - 1]
+                    else recentSort = options[id - 1]
+                    render()
+                    modelList?.setSelection(0)
+                    true
+                }.show()
+            }
             configureSavedModelAdapter(ctx, if (parallelPicker) "" else chatId)
             configureCatalog(savedInstanceState?.getString(STATE_CATALOG_PROFILE))
             if (savedInstanceState == null && arguments?.getString(ARG_START_TAB) == null &&
@@ -1125,6 +1147,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
         parallelSelection?.let { outState.putString(ARG_PARALLEL_MODELS, it.raw()) }
         outState.putString(STATE_PICKER_TAB, pickerTab.name)
+        outState.putString("favoriteSort", favoriteSort.name)
+        outState.putString("recentSort", recentSort.name)
         outState.putString(STATE_CATALOG_PROFILE, catalog?.profile?.id)
         pendingRoutingTarget?.let {
             outState.putString(STATE_ROUTING_ENDPOINT, it.endpointId)
@@ -1538,49 +1562,41 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             )
         }
 
-        fun availableOptions(row: SavedModelPickerAdapter.Row, options: List<String>): List<String> {
-            val endpoint = endpoints[row.identity.endpointId] ?: return options
-            return org.teslasoft.assistant.providers.ProviderRoutingRecovery.visibleProviders(options,
-                availabilityStore.known(endpoint.id, row.identity.modelId, endpoint.host, endpoint.providerDiscoveryPath))
-        }
-
-        fun withProviders(row: SavedModelPickerAdapter.Row, options: List<String>): SavedModelPickerAdapter.Row {
-            if (row.supportsServiceTier) return row
-            val visible = availableOptions(row, options)
-            return if (!row.supportsRouting || visible.isEmpty()) row
-            else row.copy(providerOptions = visible, providerNames = visible.map(providerNames::displayName))
-        }
+        // Saved alternatives survive temporary outages. Only selection performs
+        // its own live availability check before switching the chat.
+        fun configured(model: FavoriteModelObject): List<String> = buildList {
+            when (model.routingType) {
+                FavoriteModelObject.ROUTING_ONLY -> add(model.selectedProvider)
+                FavoriteModelObject.ROUTING_PREFERRED -> addAll(model.providerOrder)
+            }
+            addAll(model.favoriteProviders)
+        }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
 
         favoriteRows = saved.values.mapNotNull { entry ->
             val favorite = store.decodeFavorite(entry)
-            val configuredProviders = buildList {
-                addAll(favorite.favoriteProviders)
-                if (favorite.routingType == FavoriteModelObject.ROUTING_ONLY && favorite.selectedProvider.isNotBlank()) {
-                    add(favorite.selectedProvider)
-                }
-                if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
-                    addAll(favorite.providerOrder)
-                }
-            }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
-            row(favorite)?.let { withProviders(it, configuredProviders) }
-        }.sortedByDescending { it.pinned }
-        recentRows = runCatching { RecentModelsPreferences(context, scope).models() }.getOrDefault(emptyList())
+            val row = row(favorite) ?: return@mapNotNull null
+            if (row.supportsServiceTier || !row.supportsRouting) return@mapNotNull row
+            val options = configured(favorite)
+            row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
+        }
+        val recents = RecentModelsPreferences(context, scope)
+        recentAdditionRanks = runCatching { recents.insertionOrder().withIndex().associate { it.value to it.index } }
+            .getOrDefault(emptyMap())
+        recentRows = runCatching { recents.models() }.getOrDefault(emptyList())
             .mapNotNull { recent ->
                 row(recent)?.let { row ->
                     if (row.supportsServiceTier) return@let row
-                    // Its favorite providers (starred), then the last five used;
-                    // a single one that is already in use leaves nothing to pick.
-                    // A model that is also a favorite keeps its favorite
-                    // providers on the favorite, as everywhere else.
-                    val favorites = saved[ModelIdentity(recent.endpointId, recent.modelId)]
-                        ?.let { store.decodeFavorite(it).favoriteProviders }
+                    val favorites = saved[row.identity]?.let { configured(store.decodeFavorite(it)) }
                         ?: recent.favoriteProviders
-                    val options = availableOptions(row, RecentOnlyProviders.quickSettingsOptions(
-                        "", favorites, providerNames.recents(recent.endpointId, recent.modelId)
-                    ))
-                    val inUse = recent.routingType == FavoriteModelObject.ROUTING_ONLY &&
-                        options.size == 1 && options.single().equals(recent.selectedProvider, ignoreCase = true)
-                    if (!row.supportsRouting || inUse || options.isEmpty()) row
+                    val endpoint = endpoints.getValue(row.identity.endpointId)
+                    val history = org.teslasoft.assistant.providers.ProviderRoutingRecovery.visibleProviders(
+                        providerNames.recents(recent.endpointId, recent.modelId),
+                        availabilityStore.known(endpoint.id, recent.modelId, endpoint.host, endpoint.providerDiscoveryPath)
+                    )
+                    val options = RecentOnlyProviders.quickSettingsOptions(
+                        "", favorites + configured(recent), history
+                    )
+                    if (!row.supportsRouting || options.isEmpty()) row
                     else row.copy(
                         providerOptions = options,
                         providerNames = options.map { slug ->
@@ -1635,6 +1651,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             btnRecent?.isChecked = pickerTab == PickerTab.RECENT
             btnViewAll?.isChecked = allMode
             view?.findViewById<View>(R.id.field_search)?.isVisible = !allMode
+            view?.findViewById<View>(R.id.model_picker_sort)?.apply {
+                isVisible = !allMode
+                val sort = if (pickerTab == PickerTab.FAVORITES) favoriteSort else recentSort
+                contentDescription = context.getString(R.string.mem_filter_sort) + ", " + context.getString(sort.label)
+            }
             progressBar?.isVisible = checkingProvider || (allMode && catalog?.loading == true)
             val adapter = savedModelAdapter ?: return
             val header = catalog?.header
@@ -1644,8 +1665,14 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 else modelList?.removeHeaderView(header)
             }
             when (pickerTab) {
-                PickerTab.FAVORITES -> adapter.submit(favoriteRows, query, SavedModelPickerAdapter.Source.FAVORITES)
-                PickerTab.RECENT -> adapter.submit(recentRows, query, SavedModelPickerAdapter.Source.RECENT)
+                PickerTab.FAVORITES -> {
+                    val added = favoriteRows.asReversed().withIndex().associate { it.value.identity to it.index }
+                    val used = recentRows.withIndex().associate { it.value.identity to it.index }
+                    adapter.submit(favoriteSort.ordered(favoriteRows, added, used), query, SavedModelPickerAdapter.Source.FAVORITES)
+                }
+                PickerTab.RECENT -> adapter.submit(recentSort.ordered(recentRows, recentAdditionRanks,
+                    recentRows.withIndex().associate { it.value.identity to it.index }),
+                    query, SavedModelPickerAdapter.Source.RECENT)
                 PickerTab.VIEW_ALL -> showCatalogRows(adapter)
             }
             return

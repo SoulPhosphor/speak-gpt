@@ -20,7 +20,7 @@
 
     <!-- One pill: the search scope dropdown, a divider, then the search
          field (Widget.App.SearchPill.*), shortened to leave room for the
-         manual-entry pencil toggle at the trailing end. -->
+         sort menu at the trailing end. -->
     <LinearLayout
         android:id="@+id/model_browser_search_row"
         style="@style/Widget.App.ModelPicker.SearchRow">
@@ -64,11 +64,8 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <ImageButton
-            android:id="@+id/model_browser_manual_toggle"
-            style="@style/Widget.App.ModelPicker.ManualToggle"
-            android:contentDescription="@string/model_browser_manual_toggle_desc"
-            android:src="@drawable/ic_edit_action"
-            android:tooltipText="@string/model_browser_manual_toggle_desc" />
+            android:id="@+id/model_browser_sort"
+            style="@style/Widget.App.ModelPicker.Sort" />
     </LinearLayout>
 
     <LinearLayout
@@ -107,17 +104,4 @@
             android:text="@string/model_browser_free" />
     </org.teslasoft.assistant.ui.widgets.SegmentedPill>
 
-    <LinearLayout
-        android:id="@+id/model_browser_sort_row"
-        style="@style/Widget.App.ModelPicker.ControlRow">
-
-        <TextView
-            style="@style/Widget.App.Dropdown.CanonicalLabel"
-            android:labelFor="@id/model_browser_sort"
-            android:text="@string/image_gallery_sort" />
-
-        <TextView
-            android:id="@+id/model_browser_sort"
-            style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
-    </LinearLayout>
 </LinearLayout>

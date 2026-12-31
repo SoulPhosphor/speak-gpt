@@ -1,0 +1,37 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:autoMirrored="true">
+
+    <!-- List lines, longest to shortest -->
+    <path
+        android:pathData="M4,6h10"
+        android:strokeColor="?attr/appRowSubtitleColor"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M4,12h7"
+        android:strokeColor="?attr/appRowSubtitleColor"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M4,18h4"
+        android:strokeColor="?attr/appRowSubtitleColor"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+
+    <!-- Downward arrow -->
+    <path
+        android:pathData="M17,5v13"
+        android:strokeColor="?attr/appRowSubtitleColor"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M14,15l3,3l3,-3"
+        android:strokeColor="?attr/appRowSubtitleColor"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

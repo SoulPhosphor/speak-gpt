@@ -66,6 +66,40 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun recentReuseChangesLastUsedButKeepsInsertionOrderUntilRemoved() {
+        val prefs = RecentModelsPreferences(RuntimeEnvironment.getApplication())
+        prefs.setLimit(3)
+        val first = FavoriteModelObject("alpha", "one")
+        val second = FavoriteModelObject("alpha", "two")
+        prefs.replaceAll(3, listOf(second, first))
+        prefs.record(first)
+        assertEquals(listOf("one", "two"), prefs.models().map { it.endpointId })
+        assertEquals(listOf("two", "one"), prefs.insertionOrder().map { it.endpointId })
+        prefs.remove(ModelIdentity("one", "alpha"))
+        prefs.record(first)
+        assertEquals(listOf("one", "two"), prefs.insertionOrder().map { it.endpointId })
+    }
+
+    @Test
+    fun savedSortKeepsIndependentPinnedAndUnpinnedGroups() {
+        val index = EndpointReasoningCapability.index(null, ReasoningProviderPath.OPENAI)
+        val rows = listOf("zulu", "delta", "alpha", "Bravo").mapIndexed { i, name ->
+            SavedModelPickerAdapter.Row(FavoriteModelObject(name, "ep"), "Profile", "", false,
+                index, saved = true, pinned = i % 2 == 0)
+        }
+        val added = rows.withIndex().associate { it.value.identity to it.index }
+        val used = mapOf(rows[2].identity to 0, rows[1].identity to 1)
+        fun sorted(sort: SavedModelPickerAdapter.Sort) = sort.ordered(rows, added, used).map { it.identity.modelId }
+        val forward = listOf("alpha", "zulu", "Bravo", "delta")
+        val reverse = listOf("zulu", "alpha", "delta", "Bravo")
+        assertEquals(forward, sorted(SavedModelPickerAdapter.Sort.A_Z))
+        assertEquals(reverse, sorted(SavedModelPickerAdapter.Sort.Z_A))
+        assertEquals(forward, sorted(SavedModelPickerAdapter.Sort.OLDEST))
+        assertEquals(reverse, sorted(SavedModelPickerAdapter.Sort.NEWEST))
+        assertEquals(listOf("alpha", "zulu", "delta", "Bravo"), sorted(SavedModelPickerAdapter.Sort.LAST_USED))
+    }
+
+    @Test
     fun modelMenuOffersBothDirectionsWithoutRemovingRecentWhenUnfavoriting() {
         val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
         try {
@@ -79,11 +113,35 @@ class ModelPickerSettingsAndProfileTest {
             val adapter = SavedModelPickerAdapter(
                 activity, "", target, emptySet(),
                 onSelect = { _, _ -> action = "select" },
-                onProvider = { _, _, _ -> }, onRoute = {},
+                onProvider = { _, _, slug -> action = slug }, onRoute = {},
                 onPin = { _, pin -> action = if (pin) "pin" else "unpin" },
                 onFavorite = { action = "favorite" },
                 onDelete = { _, source -> action = "remove-$source" }
             )
+            val only = settings.copy().apply {
+                routingType = FavoriteModelObject.ROUTING_ONLY
+                selectedProvider = "deepinfra"
+            }
+            val onlyRow = SavedModelPickerAdapter.Row(only, "Long API Endpoint Name", "DeepInfra", true,
+                index, saved = true, pinned = false, providerOptions = listOf("deepinfra", "crusoe"),
+                providerNames = listOf("DeepInfra", "Crusoe"))
+            adapter.submit(listOf(onlyRow), "", SavedModelPickerAdapter.Source.FAVORITES)
+            val favorite = adapter.getView(0, null, root)
+            root.addView(favorite)
+            val pill = favorite.findViewById<View>(R.id.model_picker_provider_dropdown)
+            assertEquals(View.VISIBLE, pill.visibility)
+            pill.performClick()
+            val choices = org.robolectric.shadows.ShadowPopupMenu.getLatestPopupMenu()
+            assertEquals(1, choices.menu.size())
+            assertEquals("Crusoe", choices.menu.getItem(0).title.toString())
+            choices.menu.performIdentifierAction(choices.menu.getItem(0).itemId, 0)
+            assertEquals("crusoe", action)
+            choices.dismiss()
+            adapter.submit(listOf(onlyRow.copy(providerOptions = listOf("deepinfra"),
+                providerNames = listOf("DeepInfra"))), "", SavedModelPickerAdapter.Source.FAVORITES)
+            adapter.getView(0, favorite, root)
+            assertEquals(View.GONE, pill.visibility)
+
             fun tap(source: SavedModelPickerAdapter.Source, saved: Boolean, pinned: Boolean, label: Int, expected: String) {
                 val row = SavedModelPickerAdapter.Row(settings, "Profile", "", false, index, saved, pinned)
                 adapter.submit(listOf(row), "", source)

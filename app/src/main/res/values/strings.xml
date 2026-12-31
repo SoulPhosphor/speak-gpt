@@ -514,7 +514,9 @@
     <string name="chat_model_required_title">AI Model Required to Chat</string>
     <string name="chat_model_required_message">Please select an AI model in order to chat. Once you select a model it will be remembered between chats, but you can always change it in the chat Summoning Circle.</string>
     <string name="chat_model_required_action">AI Model Selector</string>
-    <string name="model_browser_manual_toggle_desc">Enter model name manually</string>
+    <string name="model_browser_manual_toggle_desc">Enter Model Name Manually</string>
+    <string name="model_browser_hide_manual">Hide Manual Entry</string>
+    <string name="model_picker_last_used">Last Used</string>
     <string name="model_browser_manual_hint">Enter model name</string>
     <string name="model_browser_manual_enter">Enter</string>
     <string name="service_tier_title">Choose Service Tier</string>
