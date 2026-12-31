@@ -190,15 +190,29 @@ internal class SavedModelPickerAdapter(
         holder.routingFrame.isVisible = providerControls
         holder.providerWarning.isVisible = providerControls && source == Source.FAVORITES && row.defaultProviderUnavailable
         holder.providerWarning.setOnClickListener { onRoute(target) }
-        holder.routing.contentDescription = context.getString(R.string.favorite_routing_settings_desc, target.modelId)
+        // The chat Favorites gear edits the full profile. Parallel selections
+        // keep their separate draft configuration and routing actions.
+        val profileGear = providerControls && source == Source.FAVORITES &&
+            scope == ModelPickerScope.CHAT && onParameters == null
+        holder.routing.contentDescription = if (profileGear) {
+            context.getString(R.string.quick_edit_model_profile_desc)
+        } else context.getString(R.string.favorite_routing_settings_desc, target.modelId)
         holder.routing.setImageResource(if (routingConfigured) R.drawable.ic_settings else R.drawable.ic_settings_outline)
-        holder.routing.setOnClickListener { onRoute(target) }
+        holder.routing.setOnClickListener {
+            if (profileGear) {
+                context.startActivity(
+                    org.teslasoft.assistant.ui.activities.FavoriteModelProfileActivity.createIntent(
+                        context, target.modelId, target.endpointId, chatId
+                    )
+                )
+            } else onRoute(target)
+        }
 
         holder.menu.setOnClickListener { anchor ->
             val popup = CompactActionPopup(context, anchor)
             popup.add(PIN, 0, context.getString(if (row.pinned) R.string.chat_menu_unpin else R.string.chat_menu_pin))
             popup.add(FAVORITE, 1, context.getString(if (row.saved) R.string.model_picker_unfavorite else R.string.model_picker_favorite))
-            if (!catalog && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION) {
+            if (!profileGear && !catalog && modelSettingsEnabled && scope != ModelPickerScope.IMAGE_GENERATION) {
                 popup.add(MODEL_SETTINGS, 2, context.getString(R.string.model_picker_model_settings))
             }
             if (source == Source.RECENT) popup.add(DELETE, 3, context.getString(R.string.btn_delete))
