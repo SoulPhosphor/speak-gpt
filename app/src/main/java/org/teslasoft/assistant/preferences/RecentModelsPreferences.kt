@@ -18,13 +18,15 @@ class RecentModelsPreferences internal constructor(
     /** Where the list size is kept. The Summarizer's and Memory Scanner's
      *  lists follow the one Model Picker Recently Used setting, stored with the
      *  chat's list. */
-    private val limitPreferences: SharedPreferences = preferences
+    private val limitPreferences: SharedPreferences = preferences,
+    private val favorites: (() -> FavoriteModelsPreferences)? = null
 ) {
     constructor(context: Context) : this(context, ModelPickerScope.CHAT)
 
     constructor(context: Context, scope: ModelPickerScope) : this(
         context.applicationContext.getSharedPreferences(fileFor(scope), Context.MODE_PRIVATE),
-        context.applicationContext.getSharedPreferences(fileFor(ModelPickerScope.CHAT), Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(fileFor(ModelPickerScope.CHAT), Context.MODE_PRIVATE),
+        { FavoriteModelsPreferences.getPreferences(context.applicationContext, scope) }
     )
 
     fun limit(): Int = limitPreferences.getInt("limit", DEFAULT_LIMIT).coerceIn(1, MAX_LIMIT)
@@ -144,7 +146,38 @@ class RecentModelsPreferences internal constructor(
         return known
     }
 
+    // Only identities live in this order. A favorite never takes a Recent slot.
+    internal fun favoriteOrder(): List<ModelIdentity> = synchronized(lock) {
+        gson.fromJson(preferences.getString("favorite_usage", null), Array<String>::class.java)
+            .orEmpty().mapNotNull { value ->
+                val split = value.indexOf('\u0000')
+                if (split <= 0) null else ModelIdentity(value.substring(0, split), value.substring(split + 1))
+            }
+    }
+
+    internal fun replaceFavoriteOrder(order: List<ModelIdentity>) = synchronized(lock) {
+        preferences.edit().putString("favorite_usage", gson.toJson(
+            order.distinct().map { key(it.endpointId, it.modelId) }
+        )).apply()
+    }
+
+    internal fun touchFavorite(target: ModelIdentity) = synchronized(lock) {
+        val order = favoriteOrder()
+        if (order.firstOrNull() != target) replaceFavoriteOrder(listOf(target) + (order - target))
+        remove(target)
+    }
+
+    internal fun forgetFavorites(targets: Set<ModelIdentity>) = synchronized(lock) {
+        replaceFavoriteOrder(favoriteOrder().filterNot { it in targets })
+    }
+
     fun record(model: FavoriteModelObject) {
+        // Resolve ownership before taking the history lock. Promotion reads
+        // history while holding the favorites store lock.
+        if (favorites?.invoke()?.isFavorite(model.modelId, model.endpointId) == true) {
+            touchFavorite(ModelIdentity(model.endpointId, model.modelId))
+            return
+        }
         synchronized(lock) {
             val limit = limit()
             if (model.modelId.isBlank() || model.endpointId.isBlank()) return
