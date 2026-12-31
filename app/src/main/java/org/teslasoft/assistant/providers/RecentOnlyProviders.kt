@@ -48,12 +48,14 @@ object RecentOnlyProviders {
 
     /** Quick Settings' Provider choices: the model's favorite providers first,
      *  then the last [LIMIT] used that are not favorites. The provider in use
-     *  is always listed, first when it is in neither group. */
-    fun quickSettingsOptions(current: String, favorites: List<String>, recents: List<String>): List<String> {
+     *  is listed first when in neither group, unless excluded. */
+    fun quickSettingsOptions(current: String, favorites: List<String>, recents: List<String>,
+                             ignored: List<String> = emptyList()): List<String> {
         val listed = (favorites + recents.take(LIMIT)).filter { it.isNotBlank() }
             .distinctBy { it.lowercase() }
-        return if (current.isBlank() || listed.any { it.equals(current, ignoreCase = true) }) listed
+        val options = if (current.isBlank() || listed.any { it.equals(current, ignoreCase = true) }) listed
         else listOf(current) + listed
+        return options.filterNot { ProviderRoutingEnforcer.excluded(it, ignored) }
     }
 }
 
