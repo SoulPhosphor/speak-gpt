@@ -110,6 +110,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_ALLOW_FALLBACKS = "allowFallbacks"
         const val EXTRA_PROVIDER_ORDER = "providerOrder"
         const val EXTRA_IGNORED_PROVIDERS = "ignoredProviders"
+        const val EXTRA_CHAT_ROUTE = "applyChatRoute"
         const val EXTRA_ROUTE_TOOL_CAPABILITY = "routeToolCapability"
         const val EXTRA_SERVICE_TIER = "serviceTier"
 
@@ -739,7 +740,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             }
             else -> introView.visibility = View.GONE
         }
-        val routingVisibility = if (supportsRouting) View.VISIBLE else View.GONE
+        val routingVisibility = if (supportsRouting && !addToProfile) View.VISIBLE else View.GONE
         for (id in intArrayOf(R.id.provider_route_title, R.id.provider_route_hint,
                 R.id.field_routing_type)) findViewById<View>(id).visibility = routingVisibility
         if (!supportsRouting) {
@@ -1530,7 +1531,12 @@ class ChooseProviderActivity : SettingsPageActivity() {
         data.putStringArrayListExtra(EXTRA_IGNORED_PROVIDERS, ArrayList(ignored))
         data.putStringArrayListExtra(EXTRA_ADDED_PROVIDERS, addedProviders)
         data.putStringArrayListExtra(EXTRA_FAVORITE_PROVIDERS, ArrayList(favoriteProviders))
-        data.putExtra(EXTRA_ROUTE_TOOL_CAPABILITY, selectedRouteToolCapability().key)
+        val capability = selectedRouteToolCapability()
+        if (intent.getBooleanExtra(EXTRA_CHAT_ROUTE, false)) {
+            // Only remember discovery for this route. The chat owns the routing choice.
+            persistSelectedRouteToolCapability(capability)
+        }
+        data.putExtra(EXTRA_ROUTE_TOOL_CAPABILITY, capability.key)
         data.putExtra(EXTRA_SERVICE_TIER, if (supportsServiceTier) selectedServiceTier.serialized else FavoriteModelObject.SERVICE_TIER_STANDARD)
         setResult(RESULT_OK, data)
         btnSave?.let { SaveIconFlash.flash(it) }
