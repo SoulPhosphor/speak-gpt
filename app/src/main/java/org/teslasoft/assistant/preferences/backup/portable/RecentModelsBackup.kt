@@ -74,7 +74,7 @@ object RecentModelsBackup {
         if (incoming == null) return current
         val models = (current.models + incoming.models)
             .distinctBy { it.endpointId + "\u0000" + it.modelId }
-            .let { RecentModelsPreferences.limitPerEndpoint(it, current.limit) }
+        // Apply the limit after restored favorites have been removed in replaceAll.
         val byModel = LinkedHashMap<Pair<String, String>, List<String>>()
         (current.providers + incoming.providers).forEach { (endpointId, modelId, slugs) ->
             val id = endpointId to modelId
