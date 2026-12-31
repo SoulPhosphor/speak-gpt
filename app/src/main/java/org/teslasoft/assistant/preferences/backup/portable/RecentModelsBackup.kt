@@ -106,7 +106,7 @@ object RecentModelsBackup {
     /** Null when the section is malformed. */
     fun parse(json: JSONObject): Snapshot? = try {
         require(json.keys().asSequence().toSet() - "additionOrder" == setOf("limit", "models", "providers", "names"))
-        val limit = json.getInt("limit").also { require(it in 0..MAX_LIMIT) }
+        val limit = json.getInt("limit").also { require(it in 1..MAX_LIMIT) }
         val modelsJson = json.getJSONArray("models")
         val models = (0 until modelsJson.length()).map { decodeModel(modelsJson.getJSONObject(it)) }
         val providersJson = json.getJSONArray("providers")
