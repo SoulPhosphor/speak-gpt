@@ -180,31 +180,6 @@
                 <include layout="@layout/view_service_tier_selector" />
             </LinearLayout>
 
-            <!-- Preferred mode only: whether the API may fall back to other
-                 providers when the preferred ones fail. Default on. -->
-            <LinearLayout
-                android:id="@+id/row_allow_fallbacks"
-                style="@style/Widget.App.Row.Toggle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="24dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginEnd="24dp"
-                android:visibility="gone">
-
-                <LinearLayout style="@style/Widget.App.Row.TextColumn">
-
-                    <TextView
-                        style="@style/Widget.App.Row.Title"
-                        android:text="@string/provider_allow_fallbacks" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switch_allow_fallbacks"
-                    style="@style/Widget.App.Row.Switch"
-                    android:checked="true" />
-            </LinearLayout>
-
             <!-- Preferred mode only: the ordered provider list. Filled by the
                  checkboxes in the chart's first column; grows with content.
                  Each line carries up/down arrows so the priority can be
