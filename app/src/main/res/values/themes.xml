@@ -2837,7 +2837,28 @@
         <item name="android:layout_marginStart">16dp</item>
     </style>
 
-    <style name="Widget.App.QuickTile.Value" parent="Widget.App.Dropdown.CanonicalValue">
+    <style name="Widget.App.QuickTile.Value" parent="Widget.App.Dropdown.Inline" />
+
+    <!-- Shared row geometry for Quick Settings and model profiles.
+         ConstraintLayout supplies constraints, LinearLayout uses the Fill variant. -->
+    <style name="Widget.App.Dropdown.Row" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingTop">@dimen/quick_settings_segment_padding_vertical</item>
+        <item name="android:paddingBottom">@dimen/quick_settings_segment_padding_vertical</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Row.Horizontal" parent="Widget.App.Dropdown.Row">
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Inline.Fill" parent="Widget.App.Dropdown.Inline">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+
+    <style name="Widget.App.Dropdown.Inline" parent="Widget.App.Dropdown.CanonicalValue">
         <item name="android:layout_marginStart">8dp</item>
         <item name="android:layout_marginEnd">4dp</item>
     </style>
@@ -2857,13 +2878,11 @@
     <!-- Quick Settings uses one connected-segment family for every block.
          Layouts provide only ids and constraints; this family owns the shared
          surface, outline, corners, spacing and action geometry. -->
-    <style name="Widget.App.QuickSettings.Segment" parent="">
+    <style name="Widget.App.QuickSettings.Segment" parent="Widget.App.Dropdown.Row">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">@dimen/quick_settings_horizontal_margin</item>
         <item name="android:layout_marginEnd">@dimen/quick_settings_horizontal_margin</item>
-        <item name="android:paddingTop">@dimen/quick_settings_segment_padding_vertical</item>
-        <item name="android:paddingBottom">@dimen/quick_settings_segment_padding_vertical</item>
         <item name="android:background">@drawable/bg_quick_settings_segment_middle</item>
     </style>
 
