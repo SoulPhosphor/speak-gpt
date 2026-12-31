@@ -22,6 +22,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
+import org.teslasoft.assistant.ui.chat.setup.ParallelPickerRouting
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -148,7 +149,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private var frequencyPenaltySeekbar: SamplingParameterControl? = null
     private var presencePenaltySeekbar: SamplingParameterControl? = null
     private var fieldSeed: TextInputEditText? = null
-    private var saveParametersLink: ModelParametersSaveLink? = null
     private var switchChatMemory: MaterialSwitch? = null
     private var switchChatAlwaysSpeak: MaterialSwitch? = null
     private var switchChatExcluded: MaterialSwitch? = null
@@ -325,35 +325,125 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
     }
 
-    /** Return from the Choose Provider screen opened by the Provider Mode
-     *  set-up dialog. That screen persists the favorite itself, so just
-     *  re-sync the dropdown to whatever routing is now stored (a save applies
-     *  the new mode; a cancel leaves the old one, reverting the dropdown). */
+    private fun refreshProfileActions() {
+        val root = view ?: return
+        val prefs = preferences ?: return
+        val model = prefs.getModel()
+        val endpoint = prefs.getApiEndpointId()
+        val ready = model.isNotBlank() && endpoint.isNotBlank()
+        val favorite = root.findViewById<TextView>(R.id.quick_profile_favorite)
+        favorite.setText(if (ready && favoriteModelsPreferences?.isFavorite(model, endpoint) == true)
+            R.string.model_picker_unfavorite else R.string.model_picker_favorite)
+        listOf(root.findViewById<TextView>(R.id.quick_profile_reset),
+            root.findViewById<TextView>(R.id.quick_profile_save), favorite).forEach {
+            it.isEnabled = ready && (it.id != R.id.quick_profile_save || FavoriteModelParameters.isEnabled(root.context))
+            it.alpha = if (it.isEnabled) 1f else 0.5f
+        }
+    }
+
+    private fun bindProfileActions(root: View) {
+        root.findViewById<View>(R.id.quick_profile_reset).setOnClickListener {
+            val prefs = preferences ?: return@setOnClickListener
+            val model = prefs.getModel()
+            val endpoint = prefs.getApiEndpointId()
+            if (model.isBlank() || endpoint.isBlank()) return@setOnClickListener
+            val ctx = requireContext()
+            ChatModelRouting.clear(prefs)
+            prefs.setReasoningEffortOverride("")
+            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
+            if (FavoriteModelParameters.isEnabled(ctx)) {
+                FavoriteModelParameters.applyToChat(ctx, prefs, model, endpoint)
+            } else {
+                prefs.applyModelSampling(null, FavoriteModelParameters.apiDefaults(ctx, model, endpoint).streaming)
+            }
+            refreshSamplingControlsFromPreferences()
+            refreshProviderModeTile()
+            setupReasoningTile()
+            updateListener?.onUpdate()
+        }
+        root.findViewById<View>(R.id.quick_profile_save).setOnClickListener {
+            val prefs = preferences ?: return@setOnClickListener
+            val model = prefs.getModel()
+            val endpoint = prefs.getApiEndpointId()
+            val ctx = requireContext()
+            if (model.isBlank() || endpoint.isBlank() || !FavoriteModelParameters.isEnabled(ctx)) return@setOnClickListener
+            // Use configured choices, never the temporary fallback selected for a request.
+            val values = ChatModelRouting.configured(ctx, prefs, endpoint, model)?.copy()
+                ?: FavoriteModelObject(model, endpoint)
+            val maxTokens = values.maxTokens
+            FavoriteModelParameters.fromChat(prefs, model, endpoint).copySamplingTo(values)
+            values.maxTokens = maxTokens
+            prefs.getReasoningEffortOverride().takeIf { it.isNotBlank() }?.let { values.reasoningEffort = it }
+            FavoriteModelParameters.retainInheritedFields(ctx, values)
+            val saved = FavoriteModelParameters.saveProfile(ctx, values)
+            if (saved) {
+                ChatModelRouting.clear(prefs)
+                prefs.setReasoningEffortOverride("")
+                refreshProviderModeTile()
+                setupReasoningTile()
+                updateListener?.onUpdate()
+            }
+            Toast.makeText(ctx, if (saved) R.string.model_parameters_saved_toast else R.string.label_sorry_action_failed,
+                Toast.LENGTH_SHORT).show()
+        }
+        root.findViewById<View>(R.id.quick_profile_favorite).setOnClickListener {
+            val prefs = preferences ?: return@setOnClickListener
+            val favorites = favoriteModelsPreferences ?: return@setOnClickListener
+            val model = prefs.getModel()
+            val endpoint = prefs.getApiEndpointId()
+            if (model.isBlank() || endpoint.isBlank()) return@setOnClickListener
+            val ctx = requireContext()
+            val existing = favorites.getFavorite(model, endpoint)
+            val success = if (existing == null) {
+                favorites.addFavoriteIfAbsent(FavoriteModelParameters.profile(ctx, model, endpoint)
+                    ?: FavoriteModelObject(model, endpoint))
+                favorites.isFavorite(model, endpoint)
+            } else {
+                val target = org.teslasoft.assistant.preferences.models.ModelIdentity(endpoint, model)
+                favorites.removeFavoriteModels(setOf(target)) == 1 &&
+                    org.teslasoft.assistant.preferences.RecentModelsPreferences(ctx).saveProfile(existing)
+            }
+            val message = when {
+                !success -> getString(R.string.label_sorry_action_failed)
+                existing == null -> getString(R.string.model_picker_favorited, model)
+                else -> getString(R.string.model_picker_unfavorited, model)
+            }
+            Toast.makeText(ctx, message, Toast.LENGTH_SHORT).show()
+            refreshProfileActions()
+        }
+        refreshProfileActions()
+    }
+
+    private fun editChatRouting(intent: Intent, mode: String? = null) {
+        val prefs = preferences ?: return
+        val model = prefs.getModel()
+        val endpoint = prefs.getApiEndpointId()
+        val values = ChatModelRouting.configured(requireContext(), prefs, endpoint, model)?.copy()
+            ?: FavoriteModelObject(model, endpoint)
+        if (mode != null) values.routingType = mode
+        chooseProviderLauncher.launch(ParallelPickerRouting.prepare(intent, values))
+    }
+
     private val chooseProviderLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (!isAdded) return@registerForActivityResult
-        // The provider screen may have switched to a different model. Adopt it as
-        // the chat's model so the model AND its just-saved routing become active,
-        // regardless of which model was selected when the screen was opened.
-        val savedModel = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_MODEL)
-        val savedEndpoint = result.data?.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID)
-        if (!savedModel.isNullOrBlank() && !savedEndpoint.isNullOrBlank() &&
-            savedEndpoint != preferences?.getApiEndpointId()) {
-            applyPickerSelection(savedModel, savedEndpoint)
-            return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        if (!isAdded || result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+        val prefs = preferences ?: return@registerForActivityResult
+        val model = data.getStringExtra(ChooseProviderActivity.EXTRA_MODEL) ?: return@registerForActivityResult
+        val endpoint = data.getStringExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID) ?: return@registerForActivityResult
+        if (model.isBlank() || endpoint.isBlank()) return@registerForActivityResult
+        if (model != prefs.getModel() || endpoint != prefs.getApiEndpointId()) {
+            applyPickerSelection(model, endpoint)
+            if (model != prefs.getModel() || endpoint != prefs.getApiEndpointId()) return@registerForActivityResult
         }
-        if (!savedModel.isNullOrBlank() && savedModel != preferences?.getModel()) {
-            preferences?.setModel(savedModel)
-            preferences?.setReasoningEffortOverride("")
-            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
-            org.teslasoft.assistant.providers.PreferredStickyProvider.clear(preferences)
-            applyFavoriteParametersForCurrentModel(savedModel)
-            textModel?.text = savedModel
+        val base = ChatModelRouting.configured(requireContext(), prefs, endpoint, model)
+            ?: FavoriteModelObject(model, endpoint)
+        val draft = ParallelPickerRouting.result(data, base)
+        data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS)?.let {
+            draft.favoriteProviders = it.toList()
         }
-        if (result.resultCode == Activity.RESULT_OK) {
-            org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
-            org.teslasoft.assistant.providers.PreferredStickyProvider.clear(preferences)
-        }
-        saveParametersLink?.refresh()
+        ChatModelRouting.useQuickSettings(prefs, draft)
+        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(prefs)
+        refreshProfileActions()
         updateListener?.onUpdate()
         refreshProviderModeDisplay()
         setupReasoningTile()
@@ -367,7 +457,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         refreshSamplingControlsFromPreferences()
         refreshProviderModeTile()
         setupReasoningTile()
-        saveParametersLink?.refresh()
+        refreshProfileActions()
     }
 
     private var personaActivityResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -848,7 +938,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     ): org.teslasoft.assistant.reasoning.ReasoningEffort {
         val endpointId = preferences?.getApiEndpointId().orEmpty()
         val model = preferences?.getModel().orEmpty()
-        val favorite = favoriteModelsPreferences?.getFavorite(model, endpointId)
+        val favorite = FavoriteModelParameters.profile(requireContext(), model, endpointId)
         val favoriteEffort = favorite?.let {
             org.teslasoft.assistant.reasoning.ReasoningEffort.fromSerialized(it.reasoningEffort)
         }
@@ -933,7 +1023,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             prefs.setReasoningEffortOverride("")
             applyFavoriteParametersForCurrentModel(model)
         }
-        saveParametersLink?.refresh()
+        refreshProfileActions()
         updateListener?.onUpdate()
         textModel?.text = model
         refreshProviderModeTile()
@@ -987,7 +1077,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         val routing = chatRouting(model, endpointId)?.copy() ?: FavoriteModelObject(model, endpointId)
         if (!routing.serviceTier.equals(tier.serialized, ignoreCase = true)) {
             routing.serviceTier = tier.serialized
-            ChatModelRouting.save(requireContext(), preferences, routing)
+            preferences?.let { ChatModelRouting.useQuickSettings(it, routing) }
         }
         updateListener?.onUpdate()
         refreshProviderModeDisplay()
@@ -1097,7 +1187,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             val endpointId = preferences?.getApiEndpointId() ?: return@setOnClickListener
             val model = preferences?.getModel() ?: return@setOnClickListener
             val routing = chatRouting(model, endpointId) ?: return@setOnClickListener
-            val favorites = ChatModelRouting.favoriteProviders(requireContext(), endpointId, model)
+            val favorites = routing.favoriteProviders
             val recents = RecentOnlyProvidersStore.get(requireContext())
             val options = RecentOnlyProviders.quickSettingsOptions(
                 routing.selectedProvider,
@@ -1120,20 +1210,8 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun applyOnlyProvider(routing: FavoriteModelObject, slug: String) {
         if (slug.equals(routing.selectedProvider, ignoreCase = true)) return
-        val previous = routing.selectedProvider
-        val favorite = favoriteModelsPreferences?.getFavorite(routing.modelId, routing.endpointId)
-        if (favorite != null && favorite.isFavoriteProvider(slug) && previous.isNotBlank() &&
-            !favorite.isFavoriteProvider(previous)
-        ) {
-            favoriteModelsPreferences?.setFavoriteProviders(
-                routing.modelId,
-                routing.endpointId,
-                favorite.favoriteProviders + previous
-            )
-        }
         routing.selectedProvider = slug
-        // A favorite provider goes on the favorite; any other stays with this chat.
-        ChatModelRouting.save(requireContext(), preferences, routing)
+        preferences?.let { ChatModelRouting.useQuickSettings(it, routing) }
         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         updateListener?.onUpdate()
         refreshProviderModeDisplay()
@@ -1176,7 +1254,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
 
     private fun refreshEndpointControls() {
         refreshSamplingControlsFromPreferences()
-        saveParametersLink?.refresh()
+        refreshProfileActions()
         updateListener?.onUpdate()
         refreshProviderModeTile()
         setupReasoningTile()
@@ -1194,10 +1272,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         )
     }
 
-    /** Apply a mode that needs no new setup: Automatic always, or Preferred/Only
-     *  when the model already has the providers it needs. Writes straight to the
-     *  favorite (the single source of truth). Automatic on a model that isn't a
-     *  favorite stays the default and stores nothing. */
+    /** A mode picked here affects this conversation until Save Profile. */
     private fun applyProviderMode(mode: String) {
         val endpointId = preferences?.getApiEndpointId() ?: return
         val model = preferences?.getModel() ?: return
@@ -1206,7 +1281,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             ?: FavoriteModelObject(model, endpointId)
         if (routing.routingType != mode) {
             routing.routingType = mode
-            ChatModelRouting.save(requireContext(), preferences, routing)
+            preferences?.let { ChatModelRouting.useQuickSettings(it, routing) }
             org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         }
         updateListener?.onUpdate()
@@ -1229,7 +1304,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
                 val favPrefs = favoriteModelsPreferences ?: return@setPositiveButton
                 FavoriteRoutingActions.buildRoutingIntent(requireContext(), prefs, favPrefs, model, endpointId, mode, keepRoutingOnModelChange = true, chatId = chatId)?.let {
                     launched = true
-                    chooseProviderLauncher.launch(it)
+                    editChatRouting(it, mode)
                 }
             }
             .setNegativeButton(R.string.btn_cancel, null)
@@ -1259,13 +1334,14 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         refreshSamplingControlsFromPreferences()
         refreshProviderModeTile()
         setupReasoningTile()
-        saveParametersLink?.refresh()
+        refreshProfileActions()
         view?.let { root -> preferences?.let { prefs ->
             org.teslasoft.assistant.ui.chat.setup.ExperimentalQuickSettings.bind(this, root, prefs, chatId) {
                 shouldForceUpdate = true
                 textModel?.text = prefs.getModel().ifBlank { getString(R.string.label_tap_to_set) }
                 apiEndpoint = apiEndpointPreferences?.getApiEndpoint(requireContext(), prefs.getApiEndpointId())
                 apiEndpoint?.let { endpoint -> textHost?.text = endpoint.label.ifBlank { endpoint.host } }
+                refreshProfileActions()
                 refreshSamplingControlsFromPreferences()
                 switchStreaming?.isChecked = prefs.getStreaming()
                 refreshProviderModeTile()
@@ -1399,7 +1475,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             preferences?.setChatArchiveEnabled(archive)
         }
         setupMemorySceneRows()
-        saveParametersLink = ModelParametersSaveLink(view.findViewById(R.id.btn_save_model_parameters)) { preferences }
+        bindProfileActions(view)
         textModel = view.findViewById(R.id.text_model)
         textHost = view.findViewById(R.id.text_host)
         textLogitBiasesConfig = view.findViewById(R.id.text_logit_biases_config)
@@ -1488,7 +1564,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
                 selectedModel,
                 endpointId,
                 chatId = chatId
-            )?.let { chooseProviderLauncher.launch(it) }
+            )?.let { editChatRouting(it) }
         }
         btnEditProviderRouting?.setOnClickListener(openProviderRouting)
         btnEditProviderRoutingOnly?.setOnClickListener(openProviderRouting)
@@ -1549,7 +1625,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             managerRefreshLauncher.launch(Intent(requireContext(), ActivationPromptsListActivity::class.java))
         }
 
-        saveParametersLink?.refresh()
+        refreshProfileActions()
     }
 
     /* ------------------------------ memory scene (Phase 4) ------------------------------ */
