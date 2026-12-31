@@ -111,11 +111,15 @@
 
                         <TextView
                             style="@style/Widget.App.Dropdown.CanonicalLabel"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
                             android:text="@string/model_profile_thinking_level_label" />
 
                         <TextView
                             android:id="@+id/dropdown_thinking_level"
-                            style="@style/Widget.App.Dropdown.Inline.Fill" />
+                            style="@style/Widget.App.Dropdown.Inline"
+                            android:layout_marginEnd="0dp"
+                            android:gravity="end|center_vertical" />
                     </LinearLayout>
                 </LinearLayout>
 
