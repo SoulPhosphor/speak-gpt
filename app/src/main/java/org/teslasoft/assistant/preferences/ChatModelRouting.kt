@@ -50,10 +50,11 @@ object ChatModelRouting {
     fun configured(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
         if (endpointId.isBlank() || modelId.isBlank()) return null
         val favorite = FavoriteModelParameters.profile(context, modelId, endpointId)
-        val own = chat?.let { overrideFor(it, endpointId, modelId) } ?: return favorite
+        val raw = chat?.getChatRoutingOverride()?.takeIf { it.isNotBlank() } ?: return favorite
+        val own = decode(raw)?.takeIf { it.endpointId == endpointId && it.modelId == modelId } ?: return favorite
         val result = favorite?.copy() ?: FavoriteModelObject(modelId, endpointId)
         own.copyRoutingTo(result)
-        if (chat != null && chat.getChatRoutingOverride().contains("\"quickProviderList\":true")) {
+        if (gson.fromJson(raw, com.google.gson.JsonObject::class.java)?.get("quickProviderList")?.asBoolean == true) {
             result.favoriteProviders = own.favoriteProviders
         }
         if (own.autoSwitchProvider != null) result.autoSwitchProvider = own.autoSwitchProvider
@@ -109,7 +110,8 @@ object ChatModelRouting {
 
     /** Keep an edited provider list in the conversation, including a deliberate empty list. */
     fun useQuickSettings(chat: Preferences, routing: FavoriteModelObject) {
-        val draft = gson.toJsonTree(routing).asJsonObject
+        val draft = gson.fromJson(encode(routing), com.google.gson.JsonObject::class.java)
+        draft.add("favoriteProviders", gson.toJsonTree(routing.favoriteProviders))
         draft.addProperty("quickProviderList", true)
         chat.setChatRoutingOverride(gson.toJson(draft))
         org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chat)
