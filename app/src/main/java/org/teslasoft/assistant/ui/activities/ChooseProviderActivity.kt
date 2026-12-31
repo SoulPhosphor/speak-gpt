@@ -42,7 +42,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.elevation.SurfaceColors
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
 import org.teslasoft.assistant.R
 import org.teslasoft.assistant.ui.util.SaveIconFlash
@@ -127,6 +126,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         const val EXTRA_CLEANUP_UPDATED = "cleanupUpdated"
         const val EXTRA_CLEANUP_AVAILABLE = "cleanupAvailable"
         const val EXTRA_ADD_TO_PROFILE = "addToProfile"
+        const val EXTRA_EXCLUSIONS_ONLY = "exclusionsOnly"
         const val EXTRA_LOCK_IDENTITY = "lockIdentity"
         const val EXTRA_ADDED_PROVIDERS = "addedProviders"
         const val EXTRA_USE_DRAFT_STATE = "useDraftState"
@@ -205,8 +205,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private var activityTitle: TextView? = null
     private var sectionServiceTier: View? = null
     private var serviceTierController: ServiceTierSelectorController? = null
-    private var rowAllowFallbacks: View? = null
-    private var switchAllowFallbacks: MaterialSwitch? = null
+    private val exclusionsOnly get() = intent.getBooleanExtra(EXTRA_EXCLUSIONS_ONLY, false)
+    private var allowOtherProviders = false
     private var sectionPreferredOrder: View? = null
     private var textPreferredOrder: TextView? = null
     private var rowsPreferredOrder: LinearLayout? = null
@@ -329,7 +329,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         selectedRoutingType = if (
             scope == ModelPickerScope.CHAT &&
             supportsRouting &&
-            initialRouting == FavoriteModelObject.ROUTING_AUTOMATIC
+            !intent.getBooleanExtra(EXTRA_USE_DRAFT_STATE, false) && initialRouting == FavoriteModelObject.ROUTING_AUTOMATIC
         ) {
             preferences?.getDefaultProviderRouting() ?: FavoriteModelObject.ROUTING_ONLY
         } else {
@@ -360,7 +360,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             ignored.clear()
             ignored.addAll(draft.ignoredProviders)
             favoriteProviders = draft.favoriteProviders
-            switchAllowFallbacks?.isChecked = draft.allowFallbacks
+            allowOtherProviders = draft.autoSwitchProvider ?: draft.allowFallbacks
             fieldRoutingType?.text = routingLabel(selectedRoutingType)
             serviceTierController?.select(selectedServiceTier)
             updateModeViews()
@@ -402,8 +402,6 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 selectedServiceTier = tier
             }
         }
-        rowAllowFallbacks = findViewById(R.id.row_allow_fallbacks)
-        switchAllowFallbacks = findViewById(R.id.switch_allow_fallbacks)
         sectionPreferredOrder = findViewById(R.id.section_preferred_order)
         textPreferredOrder = findViewById(R.id.text_preferred_order)
         rowsPreferredOrder = findViewById(R.id.rows_preferred_order)
@@ -666,7 +664,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
      *  with no favorite starts from the defaults. */
     private fun seedProviderStateFromFavorite(adoptFavoriteRoutingType: Boolean) {
         if (intent.getBooleanExtra(EXTRA_USE_DRAFT_STATE, false)) {
-            showProviderMenu = selectedModel.isNotBlank()
+            showProviderMenu = !exclusionsOnly && selectedModel.isNotBlank()
             favoriteProviders = intent.getStringArrayListExtra(EXTRA_DRAFT_FAVORITE_PROVIDERS)?.toList().orEmpty()
             selectedProvider = intent.getStringExtra(EXTRA_DRAFT_SELECTED_PROVIDER).orEmpty()
             selectedServiceTier = ServiceTier.fromSerialized(intent.getStringExtra(EXTRA_SERVICE_TIER))
@@ -675,7 +673,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             orderList.addAll(intent.getStringArrayListExtra(EXTRA_DRAFT_PROVIDER_ORDER).orEmpty())
             ignored.clear()
             ignored.addAll(intent.getStringArrayListExtra(EXTRA_DRAFT_IGNORED_PROVIDERS).orEmpty())
-            switchAllowFallbacks?.isChecked = intent.getBooleanExtra(EXTRA_DRAFT_ALLOW_FALLBACKS, true)
+            allowOtherProviders = intent.getBooleanExtra(EXTRA_DRAFT_ALLOW_FALLBACKS, true)
             updateOrderBox()
             return
         }
@@ -701,7 +699,9 @@ class ChooseProviderActivity : SettingsPageActivity() {
         orderList.addAll(favorite?.providerOrder ?: emptyList())
         ignored.clear()
         ignored.addAll(favorite?.ignoredProviders ?: emptyList())
-        switchAllowFallbacks?.isChecked = favorite?.allowFallbacks ?: true
+        allowOtherProviders = if (scope == ModelPickerScope.CHAT)
+            favorite?.autoSwitchProvider ?: (preferences?.getAutoSwitchProviderDefault() == true)
+        else favorite?.allowFallbacks ?: true
         if (adoptFavoriteRoutingType) {
             val savedMode = favorite?.routingType
                 ?.takeIf { it in routingTypes }
@@ -755,7 +755,14 @@ class ChooseProviderActivity : SettingsPageActivity() {
             serviceTierController?.cancelPricing()
         }
         val preferred = supportsRouting && selectedRoutingType == FavoriteModelObject.ROUTING_PREFERRED
-        rowAllowFallbacks?.visibility = if (preferred) View.VISIBLE else View.GONE
+        if (exclusionsOnly) {
+            introView.visibility = View.GONE
+            findViewById<TextView>(R.id.provider_route_title).setText(R.string.model_profile_excluded_title)
+            findViewById<TextView>(R.id.provider_route_hint).setText(R.string.model_profile_excluded_hint)
+            fieldRoutingType?.visibility = View.GONE
+            sectionPreferredOrder?.visibility = View.GONE
+            return
+        }
         sectionPreferredOrder?.visibility = if (preferred) View.VISIBLE else View.GONE
         if (preferred) updateOrderBox()
     }
@@ -1080,7 +1087,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         header.removeAllViews()
         if (hasLeadColumn()) header.addView(spacerCell())
         if (showProviderMenu) header.addView(menuSpacerCell())
-        for ((labelRes, widthDp) in CHART_COLUMNS) {
+        for ((labelRes, widthDp) in (if (exclusionsOnly) CHART_COLUMNS.dropLast(1) else CHART_COLUMNS)) {
             val cell = TextView(this, null, 0, R.style.Widget_App_Chart_HeaderCell)
             cell.text = getString(labelRes)
             cell.layoutParams = LinearLayout.LayoutParams(dp(widthDp), LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -1121,7 +1128,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
             row.addView(cell)
         }
 
-        row.addView(buildIgnoreControl(endpoint.slug, endpoint.providerName))
+        if (!exclusionsOnly) row.addView(buildIgnoreControl(endpoint.slug, endpoint.providerName))
         return row
     }
 
@@ -1159,7 +1166,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         )
         row.addView(wideCell)
 
-        row.addView(buildIgnoreControl(slug, name))
+        if (!exclusionsOnly) row.addView(buildIgnoreControl(slug, name))
         return row
     }
 
@@ -1173,7 +1180,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     }
 
     private fun hasLeadColumn(): Boolean =
-        selectedRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC
+        exclusionsOnly || selectedRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC
 
     /** A favorite provider's whole line uses the favorite cell style. */
     private fun cellStyle(slug: String): Int =
@@ -1239,6 +1246,15 @@ class ChooseProviderActivity : SettingsPageActivity() {
      *  to / removes from the ordered list. */
     private fun buildLeadControl(slug: String, available: Boolean = true): View {
         val params = LinearLayout.LayoutParams(dp(LEAD_CONTROL_WIDTH_DP), LinearLayout.LayoutParams.WRAP_CONTENT)
+        if (exclusionsOnly) return MaterialCheckBox(this).apply {
+            layoutParams = params
+            contentDescription = getString(R.string.provider_ignore_desc, slug)
+            isChecked = slug in ignored
+            setOnClickListener {
+                if (isChecked) ignored.add(slug) else ignored.remove(slug)
+                renderChart()
+            }
+        }
         return if (selectedRoutingType == FavoriteModelObject.ROUTING_ONLY) {
             MaterialRadioButton(this).apply {
                 layoutParams = params
@@ -1362,6 +1378,22 @@ class ChooseProviderActivity : SettingsPageActivity() {
      * choices continue through their existing save rules.
      */
     private fun saveAndFinish() {
+        if (exclusionsOnly) {
+            val active = when (selectedRoutingType) {
+                FavoriteModelObject.ROUTING_ONLY -> favoriteProviders + selectedProvider
+                FavoriteModelObject.ROUTING_PREFERRED -> orderList
+                else -> emptyList()
+            }
+            if (active.any { candidate -> org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(candidate, ignored.toList()) }) {
+                showNoticeDialog(getString(R.string.model_profile_exclusion_conflict))
+                return
+            }
+            setResult(RESULT_OK, Intent().putExtra(EXTRA_EXCLUSIONS_ONLY, true)
+                .putExtra(EXTRA_MODEL, selectedModel).putExtra(EXTRA_ENDPOINT_ID, endpointId)
+                .putStringArrayListExtra(EXTRA_IGNORED_PROVIDERS, ArrayList(ignored)))
+            finish()
+            return
+        }
         if (cleanupEdit) {
             finishCleanupEdit()
             return
@@ -1374,12 +1406,22 @@ class ChooseProviderActivity : SettingsPageActivity() {
             return
         }
 
+        val activeProviders = when (selectedRoutingType) {
+            FavoriteModelObject.ROUTING_ONLY -> listOf(selectedProvider) + favoriteProviders
+            FavoriteModelObject.ROUTING_PREFERRED -> orderList
+            else -> emptyList()
+        }
+        if (supportsRouting && activeProviders.any { candidate -> org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(candidate, ignored.toList()) }) {
+            showNoticeDialog(getString(R.string.model_profile_exclusion_conflict))
+            return
+        }
+
         // Preferred with fallbacks off and no permitted provider: an empty
         // order (nothing selected at all) OR a list whose every provider is
         // confirmed unavailable. Both leave nothing to route and no fallback,
         // so Save is blocked — never silently downgraded to Automatic.
         if (supportsRouting && selectedRoutingType == FavoriteModelObject.ROUTING_PREFERRED &&
-            switchAllowFallbacks?.isChecked == false &&
+            (orderList.isEmpty() || !allowOtherProviders) &&
             (orderList.isEmpty() ||
                 (availableSlugs != null && orderList.all { isUnavailable(it) }))
         ) {
@@ -1421,9 +1463,8 @@ class ChooseProviderActivity : SettingsPageActivity() {
                     selectedRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC
                 ) {
                     val existingFav = favoriteModelsPreferences?.getFavorite(selectedModel, endpointId)
-                    if (existingFav != null && existingFav.autoSwitchProvider == null) {
-                        routing.autoSwitchProvider = preferences?.getAutoSwitchProviderDefault() == true
-                    }
+                    routing.autoSwitchProvider = existingFav?.autoSwitchProvider ?: allowOtherProviders
+                    routing.allowFallbacks = routing.autoSwitchProvider == true
                 }
                 val currentEndpoint = ApiEndpointPreferences.getApiEndpointPreferences(this).getApiEndpoint(this, endpointId)
                 val discoveryStillCurrent = currentEndpoint.host.trimEnd('/') == host.trimEnd('/') &&
@@ -1469,7 +1510,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         if (!supportsRouting) {
             selectedRoutingType = FavoriteModelObject.ROUTING_AUTOMATIC
             selectedProvider = ""
-            switchAllowFallbacks?.isChecked = true
+            allowOtherProviders = true
             orderList.clear()
             ignored.clear()
         }
@@ -1484,7 +1525,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
         data.putExtra(EXTRA_ADD_TO_PROFILE, addToProfile)
         data.putExtra(EXTRA_ROUTING_TYPE, selectedRoutingType)
         data.putExtra(EXTRA_SELECTED_PROVIDER, selectedProvider)
-        data.putExtra(EXTRA_ALLOW_FALLBACKS, switchAllowFallbacks?.isChecked != false)
+        data.putExtra(EXTRA_ALLOW_FALLBACKS, allowOtherProviders)
         data.putStringArrayListExtra(EXTRA_PROVIDER_ORDER, ArrayList(orderList))
         data.putStringArrayListExtra(EXTRA_IGNORED_PROVIDERS, ArrayList(ignored))
         data.putStringArrayListExtra(EXTRA_ADDED_PROVIDERS, addedProviders)
@@ -1499,7 +1540,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
     private fun providerDraft() = FavoriteModelObject(selectedModel, endpointId).apply {
         routingType = selectedRoutingType
         selectedProvider = this@ChooseProviderActivity.selectedProvider
-        allowFallbacks = switchAllowFallbacks?.isChecked != false
+        allowFallbacks = allowOtherProviders
         providerOrder = ArrayList(orderList)
         ignoredProviders = ArrayList(ignored)
         favoriteProviders = this@ChooseProviderActivity.favoriteProviders.toList()
@@ -1557,7 +1598,7 @@ class ChooseProviderActivity : SettingsPageActivity() {
                 openRouterRouting = true,
                 routingType = selectedRoutingType,
                 selectedProvider = selectedProvider,
-                allowFallbacks = switchAllowFallbacks?.isChecked != false,
+                allowFallbacks = allowOtherProviders,
                 providerOrder = orderList,
                 ignoredProviders = ignored.toList()
             )
