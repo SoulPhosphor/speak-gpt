@@ -1357,6 +1357,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             return
         }
 
+        if (finalRoutingType != FavoriteModelObject.ROUTING_AUTOMATIC && providers.any {
+                org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(it, ignoredProviders)
+            }) {
+            btnSave?.let { SaveIconFlash.flashError(it) }
+            Toast.makeText(this, R.string.model_profile_exclusion_conflict, Toast.LENGTH_LONG).show()
+            return
+        }
+
         val finalSelectedProvider = if (finalRoutingType == FavoriteModelObject.ROUTING_ONLY) {
             selectedProvider.takeIf { it.isNotBlank() }
                 ?: providers.firstOrNull().orEmpty()
