@@ -251,7 +251,6 @@ class EditApiEndpointDialogFragment : DialogFragment() {
             requireArguments().getString("id").orEmpty()
         )
         modelDialog.setModelSelectedListener { model ->
-            if (model != selectedModel) fieldContextWindow?.setText("")
             selectedModel = model
             fieldModel?.setText(model)
         }
@@ -288,6 +287,7 @@ class EditApiEndpointDialogFragment : DialogFragment() {
                 .toIntOrNull()
                 ?.takeIf { it > 0 },
             contextWindowModelId = "",
+            streamingDefault = current.streamingDefault,
             provider = current.provider,
             connectTimeoutSeconds = current.connectTimeoutSeconds,
             responseTimeoutSeconds = current.responseTimeoutSeconds,

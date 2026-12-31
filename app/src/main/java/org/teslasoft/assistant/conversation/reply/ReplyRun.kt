@@ -407,7 +407,7 @@ internal class ReplyRun(
             }
             if (!toolCalls.allNamed()) return documentFailure("unnamed tool")
             if (calls.any { it.name !in DocumentTools.names }) return documentFailure("mixed tools")
-            val contextWindow = state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens
+            val contextWindow = state.endpoint?.contextWindowTokens
             val maxReadChars = withContext(Dispatchers.Default) { computeMaxReadChars(request, contextWindow) }
             val results = try {
                 withContext(Dispatchers.IO) {
@@ -839,7 +839,7 @@ internal class ReplyRun(
         original: ChatCompletionRequest?
     ): ChatCompletionRequest? {
         var request = original ?: return null
-        val contextWindow = state.endpoint?.takeIf { it.contextWindowModelId == request.model.id }?.contextWindowTokens
+        val contextWindow = state.endpoint?.contextWindowTokens
 
         val delivery = toolTurnRecallDelivery
         if (delivery?.prompt != null) {

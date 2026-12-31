@@ -1447,7 +1447,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         fieldSeed?.setText(preferences?.getSeed())
         switchStreaming?.isChecked = preferences?.getStreaming() ?: true
         switchStreaming?.setOnCheckedChangeListener { _, checked ->
-            preferences?.setStreaming(checked)
+            preferences?.let { if (it.getStreaming() != checked) it.setStreaming(checked) }
         }
 
         val model = preferences?.getModel().orEmpty()

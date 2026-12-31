@@ -131,7 +131,9 @@ class ApiEndpointObject(
     /** Independent speech request path. Trailing for positional-call compatibility. */
     var speechEndpoint: String = DEFAULT_SPEECH_ENDPOINT,
     /** PDF input capability is independent from image/vision capability. */
-    var pdfCapabilityByModel: String = ""
+    var pdfCapabilityByModel: String = "",
+    /** Older profiles inherit the app default until edited. */
+    var streamingDefault: Boolean? = null
 ) {
     /** True when this endpoint carries OpenRouter routing identity. */
     fun isOpenRouterRouting(): Boolean = identity == IDENTITY_OPENROUTER

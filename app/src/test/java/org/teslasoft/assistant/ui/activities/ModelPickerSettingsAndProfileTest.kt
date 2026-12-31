@@ -148,7 +148,7 @@ class ModelPickerSettingsAndProfileTest {
         val context = RuntimeEnvironment.getApplication()
         val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
         val endpoint = ApiEndpointObject("Test", "https://example.org/", "", id = "preset",
-            model = "", temperature = 0.5f, topP = 0.8f, maxTokens = 1234, contextWindowTokens = 65536)
+            model = "", temperature = 0.5f, topP = 0.8f, streamingDefault = false, maxTokens = 1234, contextWindowTokens = 65536)
         endpoints.setApiEndpointDefinition(endpoint)
         val chat = Preferences.getPreferences(context, "preset-chat")
         chat.setApiEndpointId(endpoint.id)
@@ -160,10 +160,13 @@ class ModelPickerSettingsAndProfileTest {
         favorites.addFavoriteModel(original)
         FavoriteModelParameters.applyToChat(context, chat, "test-model", endpoint.id)
         assertEquals(0.8f, chat.getTopP(), 0.001f)
+        assertFalse(chat.getStreaming())
+        endpoint.streamingDefault = true
         endpoint.topP = 0.4f
         endpoint.temperature = 1.1f
         endpoint.maxTokens = 5678
         endpoints.setApiEndpointDefinition(endpoint)
+        assertTrue(chat.getStreaming())
         assertEquals(0.2f, chat.getTemperature(), 0.001f)
         assertEquals(0.4f, chat.getTopP(), 0.001f)
         assertEquals(5678, FavoriteModelParameters.effectiveMaxTokens(context, "test-model", endpoint.id))
@@ -402,11 +405,15 @@ class ModelPickerSettingsAndProfileTest {
             editor.findViewById<EditText>(R.id.field_host).setText("https://generativelanguage.googleapis.com/v1beta/openai/")
             editor.findViewById<EditText>(R.id.field_max_tokens).setText("2048")
             editor.findViewById<EditText>(R.id.field_context_window).setText("65536")
+            val appDefault = Preferences.getPreferences(context, "").getStreaming()
+            editor.findViewById<View>(R.id.row_streaming).performClick()
             editor.findViewById<View>(R.id.btn_save).performClick()
             val saved = endpoints.getApiEndpointsList(context).single { it.label == "Studio" }
             assertTrue(saved.model.isBlank())
             assertEquals(2048, saved.maxTokens)
             assertEquals(65536, saved.contextWindowTokens)
+            assertEquals(!appDefault, saved.streamingDefault)
+            assertEquals(appDefault, Preferences.getPreferences(context, "").getStreaming())
         } finally {
             owner.destroy()
         }

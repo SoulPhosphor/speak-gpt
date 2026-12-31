@@ -1353,20 +1353,25 @@ class Preferences internal constructor(
     }
 
     /** A missing field follows the endpoint until the user overrides it. */
-    internal fun applyModelSampling(values: org.teslasoft.assistant.preferences.dto.FavoriteModelObject?) {
+    internal fun applyModelSampling(
+        values: org.teslasoft.assistant.preferences.dto.FavoriteModelObject?, streaming: Boolean?
+    ) {
         preferences.edit {
-            putString("temperature", values?.temperature?.toString())
-            putString("topP", values?.topP?.toString())
-            putString("frequency_penalty", values?.frequencyPenalty?.toString())
-            putString("presence_penalty", values?.presencePenalty?.toString())
+            if (streaming == null) remove("streaming") else putBoolean("streaming", streaming)
+            fun field(key: String, value: Float?) {
+                if (value == null) remove(key) else putString(key, value.toString())
+            }
+            field("temperature", values?.temperature)
+            field("topP", values?.topP)
+            field("frequency_penalty", values?.frequencyPenalty)
+            field("presence_penalty", values?.presencePenalty)
         }
     }
 
     /**
      * Whether replies for this settings file use the streaming Chat Completions
-     * path. The empty-chat settings file is the default copied into new chats;
-     * an existing chat always reads its own stored value. Streaming has always
-     * been the app's behavior, so missing values remain enabled.
+     * path. An explicit chat value wins. A selected model may instead
+     * inherit its endpoint's streaming preset.
      */
     fun setStreaming(streaming: Boolean) {
         // Persist even the ON value so every newly-created chat has an
@@ -1375,6 +1380,10 @@ class Preferences internal constructor(
     }
 
     fun getStreaming(): Boolean {
+        if (!preferences.contains("streaming") && chatId.isNotBlank() && diagnosticContext != null) {
+            ApiEndpointPreferences.getApiEndpointPreferences(diagnosticContext)
+                .streamingDefault(getApiEndpointId())?.let { return it }
+        }
         return getBoolean("streaming", true)
     }
 

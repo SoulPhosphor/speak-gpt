@@ -1580,10 +1580,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             val options = configured(favorite)
             row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
         }
-        val recents = RecentModelsPreferences(context, scope)
-        recentAdditionRanks = runCatching { recents.insertionOrder().withIndex().associate { it.value to it.index } }
-            .getOrDefault(emptyMap())
-        recentRows = runCatching { recents.models() }.getOrDefault(emptyList())
+        val recents = runCatching { RecentModelsPreferences(context, scope).history() }.getOrNull()
+        recentAdditionRanks = recents?.additionOrder.orEmpty().withIndex().associate { it.value to it.index }
+        recentRows = recents?.models.orEmpty()
             .mapNotNull { recent ->
                 row(recent)?.let { row ->
                     if (row.supportsServiceTier) return@let row

@@ -45,9 +45,9 @@ object RecentModelsBackup {
     private const val MAX_LIMIT = 99
 
     fun capture(context: Context, scope: ModelPickerScope = ModelPickerScope.CHAT): Snapshot {
-        val recents = RecentModelsPreferences(context, scope)
+        val recents = RecentModelsPreferences(context, scope).history()
         val providerStore = RecentOnlyProvidersStore.get(context, scope)
-        return Snapshot(recents.limit(), recents.models(), providerStore.exportRecents(), providerStore.exportNames(), recents.insertionOrder())
+        return Snapshot(recents.limit, recents.models, providerStore.exportRecents(), providerStore.exportNames(), recents.additionOrder)
     }
 
     fun apply(context: Context, snapshot: Snapshot, scope: ModelPickerScope = ModelPickerScope.CHAT) {

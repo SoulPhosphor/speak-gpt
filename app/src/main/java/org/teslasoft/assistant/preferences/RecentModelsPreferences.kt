@@ -120,6 +120,18 @@ class RecentModelsPreferences internal constructor(
 
     // Recent is stored in last-used order. Keep insertion order separately so
     // reusing an entry cannot make it appear newly added. Older lists lack addition dates and sort alphabetically.
+    internal data class History(
+        val limit: Int,
+        val models: List<FavoriteModelObject>,
+        val additionOrder: List<ModelIdentity>
+    )
+
+    // A backup and a picker refresh both need the two orders from the same read.
+    internal fun history(): History = synchronized(lock) {
+        val models = models()
+        History(limit(), models, insertionOrder(models).map { ModelIdentity(it.endpointId, it.modelId) })
+    }
+
     internal fun insertionOrder(): List<ModelIdentity> = synchronized(lock) {
         insertionOrder(readModels().take(limit())).map { ModelIdentity(it.endpointId, it.modelId) }
     }

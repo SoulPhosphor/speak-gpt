@@ -59,12 +59,11 @@ object FavoriteModelParameters {
         return saved?.takeIf { it.hasSamplingParameters() }
     }
 
-    /** The API profile's default parameters for [endpointId]. Streaming has no
-     *  per-profile value, so it comes from the app's new-chat default. */
+    /** The API profile's default parameters for [endpointId]. Older profiles inherit the app streaming default. */
     fun apiDefaults(context: Context, modelId: String, endpointId: String): FavoriteModelObject {
         val profile = ApiEndpointPreferences.getApiEndpointPreferences(context).getApiEndpoint(context, endpointId)
         return FavoriteModelObject(modelId, endpointId).apply {
-            streaming = Preferences.getPreferences(context, "").getStreaming()
+            streaming = profile.streamingDefault ?: Preferences.getPreferences(context, "").getStreaming()
             temperature = profile.temperature
             topP = profile.topP
             frequencyPenalty = profile.frequencyPenalty
@@ -107,6 +106,7 @@ object FavoriteModelParameters {
     internal fun retainInheritedFields(context: Context, values: FavoriteModelObject) {
         val savedValues = saved(context, values.modelId, values.endpointId)
         val defaults = apiDefaults(context, values.modelId, values.endpointId)
+        if (savedValues?.streaming == null && values.streaming == defaults.streaming) values.streaming = null
         if (savedValues?.temperature == null && values.temperature == defaults.temperature) values.temperature = null
         if (savedValues?.topP == null && values.topP == defaults.topP) values.topP = null
         if (savedValues?.frequencyPenalty == null && values.frequencyPenalty == defaults.frequencyPenalty)
@@ -189,8 +189,9 @@ object FavoriteModelParameters {
     fun applyToChat(context: Context, preferences: Preferences, modelId: String, endpointId: String) {
         if (modelId.isBlank() || endpointId.isBlank() || !isEnabled(context)) return
         val parameters = saved(context, modelId, endpointId)
-        preferences.setStreaming(parameters?.streaming ?: Preferences.getPreferences(context, "").getStreaming())
-        preferences.applyModelSampling(parameters)
+        val streaming = parameters?.streaming ?: if (ApiEndpointPreferences.getApiEndpointPreferences(context)
+                .streamingDefault(endpointId) == null) Preferences.getPreferences(context, "").getStreaming() else null
+        preferences.applyModelSampling(parameters, streaming)
     }
 
     /** True when this model's parameters have somewhere to be saved: its
@@ -227,7 +228,8 @@ object FavoriteModelParameters {
             maxTokens = recents.savedParameters(target)?.maxTokens
         }
         recents.setSavedParameters(target, toSave)
-        return recents.savedParameters(target) != null
+        return if (toSave.hasSamplingParameters()) recents.savedParameters(target) != null
+        else recents.entry(target) != null && recents.savedParameters(target) == null
     }
 
     /** Removes this model's saved parameters, so it returns to its defaults. */

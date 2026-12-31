@@ -57,7 +57,8 @@ object ModelEndpointPortableCodec {
         val providerDiscoveryPath: String,
         val identity: String,
         val rejectedTtsVoices: List<String>,
-        val pdfCapabilityByModel: String = ""
+        val pdfCapabilityByModel: String = "",
+        val streamingDefault: Boolean? = null
     )
 
     data class Data(
@@ -116,6 +117,7 @@ object ModelEndpointPortableCodec {
                     .put("identity", endpoint.identity)
                     .put("pdf_capability_by_model", endpoint.pdfCapabilityByModel)
                     .put("rejected_tts_voices", JSONArray(endpoint.rejectedTtsVoices))
+                    .apply { endpoint.streamingDefault?.let { put("streaming_default", it) } }
             )
         }
         val favorites = JSONArray()
@@ -156,7 +158,8 @@ object ModelEndpointPortableCodec {
             val endpoints = ArrayList<Endpoint>(endpointsJson.length())
             repeat(endpointsJson.length()) { index ->
                 val item = endpointsJson.getJSONObject(index)
-                if (!hasExactKeys(item, ENDPOINT_KEYS) && !hasExactKeys(item, LEGACY_ENDPOINT_KEYS)) {
+                if (!hasExactKeys(item, ENDPOINT_KEYS) && !hasExactKeys(item, LEGACY_ENDPOINT_KEYS) &&
+                    !hasExactKeys(item, ENDPOINT_KEYS + "streaming_default")) {
                     return Result.Rejected("endpoint $index has unknown or missing fields")
                 }
                 endpoints.add(
@@ -188,6 +191,7 @@ object ModelEndpointPortableCodec {
                         providerDiscoveryPath = item.getString("provider_discovery_path"),
                         identity = item.getString("identity"),
                         pdfCapabilityByModel = item.optString("pdf_capability_by_model"),
+                        streamingDefault = if (item.has("streaming_default")) item.get("streaming_default") as Boolean else null,
                         rejectedTtsVoices = strings(item.getJSONArray("rejected_tts_voices"))
                     )
                 )

@@ -327,7 +327,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         sliderFrequencyPenalty?.configure(SamplingParameterSpec.FREQUENCY_PENALTY, endpoint.frequencyPenalty)
         sliderPresencePenalty?.configure(SamplingParameterSpec.PRESENCE_PENALTY, endpoint.presencePenalty)
 
-        streamingDefault = preferences?.getStreaming() ?: true
+        streamingDefault = endpoint.streamingDefault ?: preferences?.getStreaming() ?: true
         checkStreaming?.isChecked = streamingDefault
 
         fieldMaxTokens?.setText(endpoint.maxTokens.toString())
@@ -508,6 +508,7 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
             speechEndpoint = normalizedSpeechEndpoint(),
             authType = selectedAuthType,
             model = storedModel,
+            streamingDefault = streamingDefault,
             temperature = sliderTemperature?.value ?: ApiEndpointObject.DEFAULT_TEMPERATURE,
             topP = sliderTopP?.value ?: ApiEndpointObject.DEFAULT_TOP_P,
             frequencyPenalty = sliderFrequencyPenalty?.value ?: ApiEndpointObject.DEFAULT_FREQUENCY_PENALTY,
@@ -660,7 +661,6 @@ class ApiEndpointEditorActivity : SettingsPageActivity() {
         // record under the same id and the API key / favorites / per-chat
         // selection stay attached.
         val savedId = apiEndpointPreferences!!.setApiEndpoint(this, endpoint)
-        preferences?.setStreaming(streamingDefault)
 
         val data = android.content.Intent()
         data.putExtra("apiEndpointId", savedId)
