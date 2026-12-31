@@ -1226,6 +1226,48 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun onlyIsRememberedAfterSaveWithoutCopyingProvidersAcrossModelsOrEndpoints() {
+        val context = RuntimeEnvironment.getApplication()
+        val endpoints = ApiEndpointPreferences.getApiEndpointPreferences(context)
+        for (id in listOf("remember-a", "remember-b")) {
+            endpoints.setApiEndpointDefinition(ApiEndpointObject("Router", "https://openrouter.ai/api/v1/", "",
+                id = id, identity = ApiEndpointObject.IDENTITY_OPENROUTER))
+        }
+        fun open(model: String, endpoint: String) = Robolectric.buildActivity(
+            FavoriteModelProfileActivity::class.java,
+            FavoriteModelProfileActivity.createIntent(context, model, endpoint, "")
+        ).setup()
+        val first = open("one", "remember-a")
+        try {
+            val activity = first.get()
+            val mode = activity.findViewById<TextView>(R.id.text_routing_type)
+            assertEquals(activity.getString(R.string.choose_provider_routing_automatic), mode.text.toString())
+            activity.selectRoutingMode(FavoriteModelObject.ROUTING_ONLY)
+            assertEquals(0, activity.findViewById<RecyclerView>(R.id.list_profile_providers).adapter?.itemCount)
+            assertTrue(activity.applyChooseProviderResult(android.content.Intent()
+                .putExtra(ChooseProviderActivity.EXTRA_MODEL, "one")
+                .putExtra(ChooseProviderActivity.EXTRA_ENDPOINT_ID, "remember-a")
+                .putExtra(ChooseProviderActivity.EXTRA_ADD_TO_PROFILE, true)
+                .putExtra(ChooseProviderActivity.EXTRA_ROUTING_TYPE, FavoriteModelObject.ROUTING_ONLY)
+                .putExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER, "anthropic")))
+            activity.findViewById<View>(R.id.btn_save).performClick()
+        } finally {
+            first.pause().stop().destroy()
+        }
+        for ((id, label) in listOf("remember-a" to R.string.choose_provider_routing_only,
+            "remember-b" to R.string.choose_provider_routing_automatic)) {
+            val next = open("two", id)
+            try {
+                val activity = next.get()
+                assertEquals(activity.getString(label), activity.findViewById<TextView>(R.id.text_routing_type).text.toString())
+                assertEquals(0, activity.findViewById<RecyclerView>(R.id.list_profile_providers).adapter?.itemCount)
+            } finally {
+                next.pause().stop().destroy()
+            }
+        }
+    }
+
+    @Test
     fun onlyModeAddProviderAppendsWithoutOverwritingFirstProvider() {
         val context = RuntimeEnvironment.getApplication()
         val endpoint = ApiEndpointObject(
