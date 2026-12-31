@@ -41,6 +41,17 @@
                 <TextView
                     android:id="@+id/model_picker_provider_dropdown"
                     style="@style/Widget.App.ModelPicker.ProviderDropdown" />
+                <FrameLayout
+                    android:id="@+id/favorite_provider_slot"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1.4"
+                    android:layout_marginStart="4dp"
+                    android:visibility="gone">
+                    <TextView
+                        android:id="@+id/favorite_provider_dropdown"
+                        style="@style/Widget.App.ModelPicker.FavoriteProvider" />
+                </FrameLayout>
             </LinearLayout>
         </LinearLayout>
 
