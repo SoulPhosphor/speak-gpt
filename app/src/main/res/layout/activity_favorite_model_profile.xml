@@ -180,13 +180,14 @@
                         style="@style/Widget.App.Dropdown.Row.Horizontal">
                         <TextView
                             style="@style/Widget.App.Dropdown.CanonicalLabel"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
                             android:text="@string/model_profile_routing_type_title" />
                         <TextView
                             android:id="@+id/text_routing_type"
-                            style="@style/Widget.App.Dropdown.Inline.Fill"
-                            android:drawableEnd="@null"
-                            android:clickable="false"
-                            android:focusable="false" />
+                            style="@style/Widget.App.Dropdown.Inline"
+                        android:layout_marginEnd="0dp"
+                        android:gravity="end|center_vertical" />
                     </LinearLayout>
 
                     <LinearLayout
