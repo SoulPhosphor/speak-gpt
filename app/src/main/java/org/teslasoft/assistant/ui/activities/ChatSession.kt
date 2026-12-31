@@ -7441,18 +7441,11 @@ internal class ChatSession(context: Context) : android.content.ContextWrapper(co
         replyRun.appendUsageLog(category = category, messageId = messageId, records = records, function = function)
     internal fun recordRecentChatModel(modelId: String) {
         val endpoint = apiEndpointObject ?: return
-        val chatPreferences = preferences ?: return
+        if (preferences == null) return
         val settings = favoriteForActiveEndpoint(modelId)
             ?: FavoriteModelObject(modelId, endpoint.id)
-        val reasoning = resolveReasoningForModel(modelId)
-        settings.reasoningEffort = reasoning.effort.serialized
-        settings.showReasoning = reasoning.showReasoning
-        settings.streaming = chatPreferences.getStreaming()
-        settings.temperature = chatPreferences.getTemperature()
-        settings.topP = chatPreferences.getTopP()
-        settings.frequencyPenalty = chatPreferences.getFrequencyPenalty()
-        settings.presencePenalty = chatPreferences.getPresencePenalty()
-        runCatching { RecentModelsPreferences(this).record(settings) }
+        // A send updates usage only. Conversation overrides must never become defaults.
+        runCatching { RecentModelsPreferences(this).recordUse(modelId, endpoint.id) }
         if (settings.routingType == FavoriteModelObject.ROUTING_ONLY) {
             RecentOnlyProvidersStore.get(this).record(endpoint.id, modelId, settings.selectedProvider)
         }
