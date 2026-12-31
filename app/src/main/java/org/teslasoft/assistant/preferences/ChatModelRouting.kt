@@ -49,17 +49,26 @@ object ChatModelRouting {
      *  promotion is applied. */
     fun configured(context: Context, chat: Preferences?, endpointId: String, modelId: String): FavoriteModelObject? {
         if (endpointId.isBlank() || modelId.isBlank()) return null
+        fun resolved(profile: FavoriteModelObject?): FavoriteModelObject? = profile?.apply {
+            if (routingType == FavoriteModelObject.ROUTING_PREFERRED || routingType == FavoriteModelObject.ROUTING_ONLY) {
+                val enabled = autoSwitchProvider ?: Preferences.getPreferences(context, "").getAutoSwitchProviderDefault()
+                autoSwitchProvider = enabled
+                allowFallbacks = routingType == FavoriteModelObject.ROUTING_PREFERRED && enabled
+            }
+            retryPreferredEachTurn = null
+        }
         val favorite = FavoriteModelParameters.profile(context, modelId, endpointId)
-        val raw = chat?.getChatRoutingOverride()?.takeIf { it.isNotBlank() } ?: return favorite
-        val own = decode(raw)?.takeIf { it.endpointId == endpointId && it.modelId == modelId } ?: return favorite
+        val raw = chat?.getChatRoutingOverride()?.takeIf { it.isNotBlank() } ?: return resolved(favorite)
+        val own = decode(raw)?.takeIf { it.endpointId == endpointId && it.modelId == modelId } ?: return resolved(favorite)
         val result = favorite?.copy() ?: FavoriteModelObject(modelId, endpointId)
         own.copyRoutingTo(result)
         if (gson.fromJson(raw, com.google.gson.JsonObject::class.java)?.get("quickProviderList")?.asBoolean == true) {
             result.favoriteProviders = own.favoriteProviders
         }
-        if (own.autoSwitchProvider != null) result.autoSwitchProvider = own.autoSwitchProvider
-        if (own.retryPreferredEachTurn != null) result.retryPreferredEachTurn = own.retryPreferredEachTurn
-        return result
+        if (favorite?.autoSwitchProvider == null) result.autoSwitchProvider = own.autoSwitchProvider
+        // A conversation override cannot undo a profile exclusion.
+        result.ignoredProviders = (result.ignoredProviders + favorite?.ignoredProviders.orEmpty()).distinctBy { it.lowercase() }
+        return resolved(result)
     }
 
     /** The routing the chat actually uses for this model: its own routing
