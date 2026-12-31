@@ -1098,6 +1098,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 popup.onAction { id ->
                     if (tab == PickerTab.FAVORITES) favoriteSort = options[id - 1]
                     else recentSort = options[id - 1]
+                    reloadSavedModelRows()
                     render()
                     modelList?.setSelection(0)
                     true
@@ -1211,9 +1212,14 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         matches: (Map<String, String>?) -> Boolean
     ) {
         val ctx = context ?: return
-        reloadSavedModelRows()
-        render()
-        val text = if (matches(savedModels[target])) getString(message, target.modelId)
+        // Verify the write without rebuilding Recent, re-sorting pinned rows,
+        // or removing the current favorite from under the user's finger.
+        val store = favoriteModelsPreferences ?: return
+        val entry = store.getFavoriteModels().firstOrNull {
+            it["endpointId"] == target.endpointId && it["modelId"] == target.modelId
+        }
+        savedModels = if (entry == null) savedModels - target else savedModels + (target to entry)
+        val text = if (matches(entry)) getString(message, target.modelId)
             else getString(R.string.label_sorry_action_failed)
         Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
     }
@@ -1270,7 +1276,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             isSelected = if (parallelPicker) ({ identity -> parallelSelection?.contains(identity) == true }) else null,
             onParameters = if (parallelPicker) ({ target -> openParallelModelConfiguration(target, "parameters") }) else null,
             onReasoning = if (parallelPicker) ({ target -> openParallelModelConfiguration(target, "reasoning") }) else null,
-            providerControls = showsProviderControls
+            providerControls = showsProviderControls,
+            savedEntry = { savedModels[it] }
         )
         modelList?.adapter = savedModelAdapter
         reloadSavedModelRows()
