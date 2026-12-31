@@ -115,7 +115,7 @@ class SearchResultAdapter(
         private fun highlighted(text: String, ranges: List<IntRange>): SpannableString {
             val value = SpannableString(text)
             val color = MaterialColors.getColor(
-                itemView, com.google.android.material.R.attr.colorSecondaryContainer
+                itemView, R.attr.appChatSearchMatchColor
             )
             ranges.forEach { range ->
                 val start = range.first.coerceIn(0, text.length)
