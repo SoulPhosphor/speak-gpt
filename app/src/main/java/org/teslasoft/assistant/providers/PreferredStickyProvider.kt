@@ -24,8 +24,7 @@ import java.time.LocalDate
 /**
  * Per-chat sticky provider memory for Preferred routing.
  *
- * When a chat favorite uses Preferred routing and `retryPreferredEachTurn` is off
- * (default), once a provider serves a turn successfully the chat keeps putting
+ * When a chat uses preferred routing, once a provider serves a turn successfully the chat keeps putting
  * that provider first on subsequent turns the same calendar day so prompt cache
  * stays warm and failed higher-priority providers are not retried every turn.
  *
@@ -93,8 +92,7 @@ object PreferredStickyProvider {
 
     /**
      * Records the last working provider for a Preferred-mode chat turn.
-     * Does nothing when routing is not Preferred, when `retryPreferredEachTurn`
-     * is enabled, or when no response-derived provider was observed.
+     * Does nothing when routing is not preferred or when no response-derived provider was observed.
      */
     fun recordWorkingProvider(
         chatPreferences: Preferences?,
@@ -107,16 +105,12 @@ object PreferredStickyProvider {
     ) {
         if (chatPreferences == null || endpointId.isBlank() || modelId.isBlank()) return
         if (routing == null || routing.routingType != FavoriteModelObject.ROUTING_PREFERRED) return
-        if (routing.retryPreferredEachTurn == true) {
-            clear(chatPreferences)
-            return
-        }
         val candidates = (routing.providerOrder + routing.favoriteProviders)
             .filter { it.isNotBlank() }
             .distinctBy { it.lowercase() }
         val resolved = matchProviderSlug(reportedProvider, candidates, knownDisplayNames) ?: return
-        if (routing.ignoredProviders.any { it.equals(resolved, ignoreCase = true) }) return
-        if (!routing.allowFallbacks &&
+        if (ProviderRoutingEnforcer.excluded(resolved, routing.ignoredProviders)) return
+        if (!(routing.autoSwitchProvider ?: routing.allowFallbacks) &&
             routing.providerOrder.none { it.equals(resolved, ignoreCase = true) }
         ) {
             return
@@ -127,7 +121,7 @@ object PreferredStickyProvider {
     /**
      * Returns [routing] with the active same-day sticky provider promoted to #1
      * in [FavoriteModelObject.providerOrder], or [routing] unchanged when sticky
-     * behavior does not apply (non-Preferred mode, `retryPreferredEachTurn` on,
+     * behavior does not apply (other routing modes,
      * different model/endpoint, or next calendar day).
      */
     fun applyForRequest(
@@ -139,7 +133,6 @@ object PreferredStickyProvider {
     ): FavoriteModelObject? {
         if (routing == null || chatPreferences == null) return routing
         if (routing.routingType != FavoriteModelObject.ROUTING_PREFERRED) return routing
-        if (routing.retryPreferredEachTurn == true) return routing
         if (routing.providerOrder.isEmpty()) return routing
 
         val sticky = read(chatPreferences) ?: return routing
@@ -149,7 +142,7 @@ object PreferredStickyProvider {
             return routing
         }
         val slug = sticky.providerSlug
-        if (routing.ignoredProviders.any { it.equals(slug, ignoreCase = true) }) return routing
+        if (ProviderRoutingEnforcer.excluded(slug, routing.ignoredProviders)) return routing
         if (!routing.allowFallbacks &&
             routing.providerOrder.none { it.equals(slug, ignoreCase = true) }
         ) {
