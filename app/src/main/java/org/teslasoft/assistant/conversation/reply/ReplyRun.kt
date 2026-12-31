@@ -975,15 +975,9 @@ internal class ReplyRun(
             }
             if (!routingStillMatchesDispatched()) return@withContext null
 
-            val fav = org.teslasoft.assistant.preferences.FavoriteModelsPreferences.getPreferences(
-                app, org.teslasoft.assistant.preferences.ModelPickerScope.CHAT
-            ).getFavorite(usedModel, endpointId)
-            val routingSource = fav ?: attemptDispatched.effectiveRouting?.copy()?.apply {
-                if (favoriteProviders.isEmpty()) {
-                    favoriteProviders = org.teslasoft.assistant.preferences.ChatModelRouting
-                        .favoriteProviders(app, endpointId, usedModel)
-                }
-            }
+            val routingSource = org.teslasoft.assistant.preferences.ChatModelRouting.configured(
+                app, chatPrefs, endpointId, usedModel
+            )
             val switchPlan = org.teslasoft.assistant.providers.ChatProviderAutoSwitch.resolveSwitch(
                 routingSource, attemptDispatched.effectiveRouting, triedFallbackProviders
             ) ?: return@withContext null
@@ -1091,14 +1085,10 @@ internal class ReplyRun(
                     org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
                     return@synchronized
                 }
-                val retryEachTurn = configured?.retryPreferredEachTurn == true
                 // Deleting a message retires the turn but keeps the chat. Treat it as
                 // cancellation only after validating the restored routing revision.
                 if (completed && !fence.isStale()) {
-                    if (retryEachTurn) {
-                        org.teslasoft.assistant.providers.PreferredStickyProvider.clear(chatPrefs)
-                        org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
-                    } else if (fellBackToAutomatic) {
+                    if (fellBackToAutomatic) {
                         if (!observedAutomaticProvider.isNullOrBlank()) {
                             val names = org.teslasoft.assistant.providers.RecentOnlyProvidersStore.get(app).exportNames()
                             org.teslasoft.assistant.providers.PreferredStickyProvider.recordWorkingProvider(
@@ -1128,7 +1118,7 @@ internal class ReplyRun(
                     }
                 } else {
                     chatPrefs.setPreferredStickyProvider(initialStickyJson)
-                    if (retryEachTurn || fellBackToAutomatic || initialStickyJson.isBlank()) {
+                    if (fellBackToAutomatic || initialStickyJson.isBlank()) {
                         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
                     }
                 }
