@@ -168,6 +168,18 @@ class RecentModelsPreferences internal constructor(
         return known
     }
 
+    internal fun recordUse(modelId: String, endpointId: String) {
+        if (modelId.isBlank() || endpointId.isBlank()) return
+        val target = ModelIdentity(endpointId, modelId)
+        if (favorites?.invoke()?.recordUseIfFavorite(target) == true) return
+        synchronized(lock) {
+            val rows = readModels()
+            if (rows.firstOrNull()?.matches(target) == true) return
+            val entry = rows.firstOrNull { it.matches(target) } ?: FavoriteModelObject(modelId, endpointId)
+            writeModels((listOf(entry) + rows.filterNot { it.matches(target) }).take(limit()))
+        }
+    }
+
     fun record(model: FavoriteModelObject) {
         // Resolve ownership before taking the history lock. Promotion reads
         // history while holding the favorites store lock.
