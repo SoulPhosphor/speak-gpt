@@ -60,9 +60,9 @@ class RecentModelsPreferences internal constructor(
         synchronized(lock) {
             if (target.modelId.isBlank() || target.endpointId.isBlank()) return
             val models = readModels()
-            if (models.none { it.matches(target) }) {
-                writeModels((listOf(FavoriteModelObject(target.modelId, target.endpointId)) + models).take(limit()))
-            }
+            val current = models.firstOrNull { it.matches(target) }
+                ?: FavoriteModelObject(target.modelId, target.endpointId)
+            val rows = (listOf(current) + models.filterNot { it.matches(target) }).take(limit())
             val saved = readSavedParameters().toMutableMap()
             val id = key(target.endpointId, target.modelId)
             if (parameters == null || !parameters.hasSamplingParameters()) {
@@ -71,7 +71,7 @@ class RecentModelsPreferences internal constructor(
                 saved[id] = FavoriteModelObject(target.modelId, target.endpointId)
                     .also { parameters.copySamplingTo(it) }
             }
-            writeSavedParameters(saved)
+            writeModels(rows, saved)
         }
     }
 
@@ -89,7 +89,7 @@ class RecentModelsPreferences internal constructor(
             val models = readModels()
             val existing = models.firstOrNull { it.matches(target) }
             val updated = if (existing != null) {
-                models.map { if (it === existing) it.also { e -> e.favoriteProviders = cleaned } else it }
+                listOf(existing.also { it.favoriteProviders = cleaned }) + models.filterNot { it === existing }
             } else {
                 (listOf(FavoriteModelObject(target.modelId, target.endpointId, favoriteProviders = cleaned)) + models)
                     .take(limit())
@@ -101,7 +101,29 @@ class RecentModelsPreferences internal constructor(
 
     /** Updates the provider routing of [model]'s entry and moves it first,
      *  keeping its saved parameters. */
-    fun recordRouting(model: FavoriteModelObject) = record(model)
+    fun recordRouting(model: FavoriteModelObject) {
+        val current = entry(ModelIdentity(model.endpointId, model.modelId)) ?: model.copy()
+        model.copyRoutingTo(current)
+        model.autoSwitchProvider?.let { current.autoSwitchProvider = it }
+        model.retryPreferredEachTurn?.let { current.retryPreferredEachTurn = it }
+        record(current)
+    }
+
+    /** A deliberate save replaces the complete profile, including cleared fields.
+     * Move it to the front without changing its original addition rank. */
+    internal fun saveProfile(model: FavoriteModelObject): Boolean {
+        if (model.endpointId.isBlank() || model.modelId.isBlank()) return false
+        if (favorites?.invoke()?.isFavorite(model.modelId, model.endpointId) == true) return false
+        return synchronized(lock) {
+            val id = key(model)
+            val entry = model.copy().also(::clearSampling)
+            val rows = (listOf(entry) + readModels().filterNot { key(it) == id }).take(limit())
+            val saved = readSavedParameters().toMutableMap()
+            if (model.hasSamplingParameters()) saved[id] = model.copy() else saved.remove(id)
+            writeModels(rows, saved)
+            true
+        }
+    }
 
     fun setLimit(newLimit: Int) {
         require(newLimit in 1..MAX_LIMIT)
@@ -253,17 +275,17 @@ class RecentModelsPreferences internal constructor(
         }
     }
 
-    private fun writeModels(models: List<FavoriteModelObject>) {
+    private fun writeModels(models: List<FavoriteModelObject>, replacement: Map<String, FavoriteModelObject>? = null) {
         // Saved parameters leave with their entry.
         val kept = models.mapTo(HashSet()) { key(it) }
-        val saved = readSavedParameters()
+        val saved = replacement ?: readSavedParameters()
         val before = readModels()
         val previous = insertionOrder(before).map { key(it) }.filter { it in kept }
         val existing = before.mapTo(HashSet()) { key(it) }
         val inserted = models.map { key(it) }.filterNot { it in existing }
         val editor = preferences.edit().putString("models", gson.toJson(models))
             .putString("insertion_order", gson.toJson(inserted + previous))
-        if (saved.keys.any { it !in kept }) {
+        if (replacement != null || saved.keys.any { it !in kept }) {
             editor.putString("saved_parameters", gson.toJson(saved.filterKeys { it in kept }))
         }
         editor.apply()
@@ -279,9 +301,6 @@ class RecentModelsPreferences internal constructor(
         emptyMap()
     }
 
-    private fun writeSavedParameters(saved: Map<String, FavoriteModelObject>) {
-        preferences.edit().putString("saved_parameters", gson.toJson(saved)).apply()
-    }
 
     private fun FavoriteModelObject.matches(target: ModelIdentity) =
         modelId == target.modelId && endpointId == target.endpointId
