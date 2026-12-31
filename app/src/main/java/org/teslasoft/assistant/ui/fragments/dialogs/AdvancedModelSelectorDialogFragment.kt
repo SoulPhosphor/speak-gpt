@@ -1271,7 +1271,11 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                     render()
                 } else {
                     FavoriteRoutingActions.confirmRemove(requireContext()) {
-                        favoriteModelsPreferences?.removeFavoriteModel(target.modelId, target.endpointId)
+                        val store = favoriteModelsPreferences ?: return@confirmRemove
+                        val profile = store.getFavorite(target.modelId, target.endpointId) ?: return@confirmRemove
+                        if (store.removeFavoriteModels(setOf(target)) == 1) {
+                            RecentModelsPreferences(requireContext(), scope).saveProfile(profile)
+                        }
                         reportSavedAction(target, R.string.model_picker_unfavorited) { it == null }
                     }
                 }
@@ -1679,7 +1683,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
             when (pickerTab) {
                 PickerTab.FAVORITES -> {
-                    val used = RecentModelsPreferences(context, scope).favoriteOrder()
+                    val used = org.teslasoft.assistant.preferences.FavoriteModelUsage(requireContext(), scope).ordered()
                         .withIndex().associate { it.value to it.index }
                     adapter.submit(favoriteSort.ordered(favoriteRows, favoriteAdditionRanks, used), query, SavedModelPickerAdapter.Source.FAVORITES)
                 }
