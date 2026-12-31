@@ -1002,7 +1002,7 @@ internal class ReplyRun(
 
             // Apply strictly as a chat-scoped override so the favorite's primary
             // provider is never mutated and a new chat resets to the primary.
-            org.teslasoft.assistant.preferences.ChatModelRouting.use(chatPrefs, switchPlan.nextRouting)
+            org.teslasoft.assistant.preferences.ChatModelRouting.useAfterSwitch(chatPrefs, switchPlan.nextRouting)
             org.teslasoft.assistant.providers.ChatProviderAutoSwitch.saveNotice(
                 chatPrefs,
                 org.teslasoft.assistant.providers.ChatProviderAutoSwitch.FallbackNotice(
