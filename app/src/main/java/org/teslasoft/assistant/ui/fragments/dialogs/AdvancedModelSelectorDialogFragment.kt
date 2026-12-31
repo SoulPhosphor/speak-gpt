@@ -1113,9 +1113,13 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             }
         }
 
+        val clearSearch = view.findViewById<View>(R.id.model_picker_clear_search)
+        clearSearch?.isVisible = !fieldSearch?.text.isNullOrEmpty()
+        clearSearch?.setOnClickListener { fieldSearch?.text?.clear() }
         fieldSearch?.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { /* unused */ }
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                clearSearch?.isVisible = !s.isNullOrEmpty()
                 query = s.toString().trim()
                 render()
                 if (chatPicker) modelList?.setSelection(0)
