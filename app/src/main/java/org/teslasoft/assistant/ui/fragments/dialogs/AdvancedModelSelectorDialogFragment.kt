@@ -1599,7 +1599,9 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             val favorite = store.decodeFavorite(entry)
             val row = row(favorite) ?: return@mapNotNull null
             if (row.supportsServiceTier || !row.supportsRouting) return@mapNotNull row
-            val options = configured(favorite)
+            val options = configured(favorite).filterNot {
+                org.teslasoft.assistant.providers.ProviderRoutingEnforcer.excluded(it, favorite.ignoredProviders)
+            }
             row.copy(providerOptions = options, providerNames = options.map(providerNames::displayName))
         }
         val history = RecentModelsPreferences(context, scope)
@@ -1618,7 +1620,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                         availabilityStore.known(endpoint.id, recent.modelId, endpoint.host, endpoint.providerDiscoveryPath)
                     )
                     val options = RecentOnlyProviders.quickSettingsOptions(
-                        "", favorites + configured(recent), history
+                        "", favorites + configured(recent), history, recent.ignoredProviders
                     )
                     if (!row.supportsRouting || options.isEmpty()) row
                     else row.copy(
