@@ -204,6 +204,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private var chatId: String = ""
 
     private var updateListener: OnUpdateListener? = null
+    // Model, provider and thinking changes refresh in place. Reserve a reload for changes that rebuild chat content.
     private var shouldForceUpdate: Boolean = false
     private var companionPicked = false
 
@@ -354,7 +355,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
         saveParametersLink?.refresh()
         updateListener?.onUpdate()
-        shouldForceUpdate = true
         refreshProviderModeDisplay()
         setupReasoningTile()
     }
@@ -362,7 +362,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private val modelProfileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (!isAdded) return@registerForActivityResult
         if (result.resultCode == Activity.RESULT_OK) {
-            shouldForceUpdate = true
             updateListener?.onUpdate()
         }
         refreshSamplingControlsFromPreferences()
@@ -883,7 +882,7 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             // real persisted choice, not "inherit the favorite".
             preferences?.setReasoningEffortOverride(choices[position].serialized)
             refreshReasoningEffortLabel(capability)
-            shouldForceUpdate = true
+            updateListener?.onUpdate()
         }
     }
 
@@ -936,7 +935,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         }
         saveParametersLink?.refresh()
         updateListener?.onUpdate()
-        shouldForceUpdate = true
         textModel?.text = model
         refreshProviderModeTile()
         setupReasoningTile()
@@ -992,7 +990,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             ChatModelRouting.save(requireContext(), preferences, routing)
         }
         updateListener?.onUpdate()
-        shouldForceUpdate = true
         refreshProviderModeDisplay()
     }
 
@@ -1139,7 +1136,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
         ChatModelRouting.save(requireContext(), preferences, routing)
         org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         updateListener?.onUpdate()
-        shouldForceUpdate = true
         refreshProviderModeDisplay()
     }
 
@@ -1181,7 +1177,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
     private fun refreshEndpointControls() {
         refreshSamplingControlsFromPreferences()
         saveParametersLink?.refresh()
-        shouldForceUpdate = true
         updateListener?.onUpdate()
         refreshProviderModeTile()
         setupReasoningTile()
@@ -1215,7 +1210,6 @@ class QuickSettingsBottomSheetDialogFragment : BottomSheetDialogFragment() {
             org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(preferences)
         }
         updateListener?.onUpdate()
-        shouldForceUpdate = true
         refreshProviderModeDisplay()
     }
 
