@@ -17,6 +17,7 @@
 
         <TextView
             android:id="@+id/text_model"
+            android:drawableEnd="@null"
             style="@style/Widget.App.QuickTile.Value"
             android:layout_width="0dp"
             android:clickable="false"
