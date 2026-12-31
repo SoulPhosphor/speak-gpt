@@ -38,6 +38,7 @@
             android:layout_marginEnd="4dp"
             android:background="@android:color/transparent"
             android:src="@drawable/ic_search"
+            android:tint="?attr/appSearchFieldTextColor"
             android:contentDescription="@string/search_title"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
