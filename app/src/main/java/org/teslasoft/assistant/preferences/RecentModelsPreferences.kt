@@ -168,38 +168,10 @@ class RecentModelsPreferences internal constructor(
         return known
     }
 
-    // Only identities live in this order. A favorite never takes a Recent slot.
-    internal fun favoriteOrder(): List<ModelIdentity> = synchronized(lock) {
-        gson.fromJson(preferences.getString("favorite_usage", null), Array<String>::class.java)
-            .orEmpty().mapNotNull { value ->
-                val split = value.indexOf('\u0000')
-                if (split <= 0) null else ModelIdentity(value.substring(0, split), value.substring(split + 1))
-            }
-    }
-
-    internal fun replaceFavoriteOrder(order: List<ModelIdentity>) = synchronized(lock) {
-        preferences.edit().putString("favorite_usage", gson.toJson(
-            order.distinct().map { key(it.endpointId, it.modelId) }
-        )).apply()
-    }
-
-    internal fun touchFavorite(target: ModelIdentity) = synchronized(lock) {
-        val order = favoriteOrder()
-        if (order.firstOrNull() != target) replaceFavoriteOrder(listOf(target) + (order - target))
-        remove(target)
-    }
-
-    internal fun forgetFavorites(targets: Set<ModelIdentity>) = synchronized(lock) {
-        replaceFavoriteOrder(favoriteOrder().filterNot { it in targets })
-    }
-
     fun record(model: FavoriteModelObject) {
         // Resolve ownership before taking the history lock. Promotion reads
         // history while holding the favorites store lock.
-        if (favorites?.invoke()?.isFavorite(model.modelId, model.endpointId) == true) {
-            touchFavorite(ModelIdentity(model.endpointId, model.modelId))
-            return
-        }
+        if (favorites?.invoke()?.recordUseIfFavorite(ModelIdentity(model.endpointId, model.modelId)) == true) return
         synchronized(lock) {
             val limit = limit()
             if (model.modelId.isBlank() || model.endpointId.isBlank()) return
