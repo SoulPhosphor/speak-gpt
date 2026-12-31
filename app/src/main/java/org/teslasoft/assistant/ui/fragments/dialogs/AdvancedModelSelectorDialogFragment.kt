@@ -971,6 +971,8 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val layout = if (chatPicker) R.layout.fragment_chat_model_picker else R.layout.fragment_model_selector
+        val palette = org.teslasoft.assistant.theme.Palettes.current(requireContext())
+        inflater.context.theme.applyStyle(palette.style, true)
         return inflater.inflate(layout, container, false)
     }
 
@@ -1013,6 +1015,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        ScreenChrome.applyHeader(view.context, view.findViewById(R.id.action_bar), view.findViewById(R.id.btn_back))
         modelList = view.findViewById(R.id.voices_list)
         if (chatPicker) {
             ScreenChrome.fitSystemBarsAndKeyboard(view, view.findViewById(R.id.action_bar), modelList)
