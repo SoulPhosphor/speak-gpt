@@ -4901,11 +4901,18 @@
         <item name="android:fontFamily">?attr/appFontFamily</item>
     </style>
 
-    <!-- The full model list's All / New / Free filter. -->
+    <style name="Widget.App.ModelPicker.ManualToggle" parent="Widget.App.ModelPicker.Action">
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="Widget.App.ModelPicker.FilterRow" parent="Widget.App.ModelPicker.SearchRow">
+        <item name="android:gravity">end|center_vertical</item>
+    </style>
     <!-- All / New / Free: the capsule and chosen word match the chosen
          Favorites / Recent / View All tab (colorPrimaryContainer). -->
     <style name="Widget.App.ModelPicker.FilterPill" parent="Widget.App.SegmentedPill">
-        <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
         <item name="segmentThumbColor">?attr/colorPrimaryContainer</item>
     </style>
     <style name="Widget.App.ModelPicker.FilterOption" parent="Widget.App.SegmentedPill.Option">
@@ -4939,6 +4946,7 @@
         <item name="android:tooltipText">@string/mem_filter_sort</item>
     </style>
     <style name="Widget.App.ModelPicker.Sort.Saved">
+        <item name="android:visibility">gone</item>
         <item name="android:layout_marginEnd">@dimen/model_picker_gutter</item>
     </style>
     <style name="Widget.App.ModelPicker.ProfileName" parent="Widget.App.ModelPicker.SubtitleText">

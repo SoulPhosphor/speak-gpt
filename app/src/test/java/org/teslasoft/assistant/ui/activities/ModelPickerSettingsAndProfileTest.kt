@@ -66,6 +66,47 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun pencilFocusesSeparateManualFieldAndPreservesSearch() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val header = activity.layoutInflater.inflate(R.layout.view_model_browser_controls, null)
+            activity.setContentView(header)
+            val endpoint = ApiEndpointObject("Test", "https://example.org/", "", model = "", id = "ep")
+            var submitted = ""
+            org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog(
+                header, listOf(endpoint), endpoint.id, kotlinx.coroutines.MainScope(),
+                onChanged = {}, onFailure = { _, _ -> },
+                preferences = ApiEndpointPreferences.getApiEndpointPreferences(activity),
+                onCatalogReceived = { _, _ -> },
+                onManualModelSubmitted = { _, model -> submitted = model }
+            )
+            val search = header.findViewById<android.widget.EditText>(R.id.model_browser_search)
+            val pencil = header.findViewById<View>(R.id.model_browser_manual_toggle)
+            val manual = header.findViewById<android.widget.EditText>(R.id.model_browser_manual_field)
+            search.requestFocus()
+            search.setText("query")
+            assertTrue(pencil.isShown)
+            assertFalse(manual.isShown)
+            pencil.performClick()
+            assertTrue(manual.isShown)
+            assertTrue(manual.hasFocus())
+            manual.setText("custom/model")
+            manual.setSelection(0)
+            pencil.performClick()
+            assertFalse(manual.isShown)
+            pencil.performClick()
+            assertTrue(manual.hasFocus())
+            assertEquals(manual.length(), manual.selectionStart)
+            assertEquals("query", search.text.toString())
+            header.findViewById<View>(R.id.model_browser_manual_enter).performClick()
+            assertEquals("custom/model", submitted)
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
     fun recentReuseChangesLastUsedButKeepsInsertionOrderUntilRemoved() {
         val prefs = RecentModelsPreferences(RuntimeEnvironment.getApplication())
         prefs.setLimit(3)
