@@ -16,12 +16,12 @@
 
 package org.teslasoft.assistant.ui.activities
 
-import android.annotation.SuppressLint
+
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.MotionEvent
+
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
@@ -63,7 +63,6 @@ import org.teslasoft.assistant.preferences.models.ModelIdentity
 import org.teslasoft.assistant.providers.ModelBrowserCatalog
 import org.teslasoft.assistant.providers.ModelBrowserCatalogClient
 import org.teslasoft.assistant.providers.OnlyProviderAvailabilityClient
-import org.teslasoft.assistant.providers.PreferredStickyProvider
 import org.teslasoft.assistant.providers.ProviderAvailabilityStore
 import org.teslasoft.assistant.providers.RecentOnlyProvidersStore
 import org.teslasoft.assistant.providers.ServiceTier
@@ -86,7 +85,6 @@ import org.teslasoft.assistant.ui.util.ServiceTierSelectorController
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.ui.widgets.SamplingParameterControl
 import org.teslasoft.assistant.ui.widgets.SamplingParameterSpec
-import java.util.Collections
 
 /**
  * Chat AI Model Profile screen.
@@ -132,16 +130,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     private var rowRoutingType: View? = null
     private var textRoutingType: TextView? = null
     private var rowAutoSwitch: View? = null
-    private var textAutoSwitchHint: TextView? = null
+
     private var switchAutoSwitch: MaterialSwitch? = null
-    private var rowRetryPreferred: View? = null
-    private var switchRetryPreferred: MaterialSwitch? = null
-    private var rowOnlyProvider: View? = null
-    private var iconOnlyProviderUnavailable: ImageView? = null
-    private var onlyProviderContent: View? = null
-    private var textOnlyApiProfileName: TextView? = null
-    private var textOnlyProviderName: TextView? = null
-    private var btnRemoveOnlyProvider: ImageButton? = null
+    private var excludedAdapter: ProfileProviderAdapter? = null
     private var textProviderListTitle: TextView? = null
     private var textProviderListHint: TextView? = null
     private var listProviders: RecyclerView? = null
@@ -171,12 +162,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     private var routingType: String = FavoriteModelObject.ROUTING_AUTOMATIC
     private var selectedProvider: String = ""
-    private var allowFallbacks: Boolean = true
     private var ignoredProviders: List<String> = emptyList()
     private val preferredOrder: MutableList<String> = mutableListOf()
     private val providers: MutableList<String> = mutableListOf()
     private var autoSwitchProvider: Boolean = false
-    private var retryPreferredEachTurn: Boolean = false
     private var availableSlugs: Set<String>? = null
 
     private var streaming: Boolean = true
@@ -228,6 +217,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val returnedSelected = data.getStringExtra(ChooseProviderActivity.EXTRA_SELECTED_PROVIDER).orEmpty()
         val returnedOrder = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_PROVIDER_ORDER).orEmpty()
         val returnedIgnored = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_IGNORED_PROVIDERS)
+        if (data.getBooleanExtra(ChooseProviderActivity.EXTRA_EXCLUSIONS_ONLY, false)) {
+            val updated = returnedIgnored.orEmpty().distinctBy { it.lowercase() }
+            if (updated == ignoredProviders) return false
+            ignoredProviders = updated
+            renderProviders()
+            onEdited()
+            return true
+        }
         val returnedAdded = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_ADDED_PROVIDERS).orEmpty()
         val returnedFavoriteProviders = data.getStringArrayListExtra(ChooseProviderActivity.EXTRA_FAVORITE_PROVIDERS)
 
@@ -235,22 +232,20 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val previousPreferredOrder = preferredOrder.toList()
         val previousRouting = routingType
         val previousSelected = selectedProvider
-        val previousAllowFallbacks = allowFallbacks
         val previousIgnored = ignoredProviders
-        val hadProviders = previousProviders.isNotEmpty()
 
-        val addingBackupToExistingOnly = isAddMode &&
+        val appendingPrimary = isAddMode &&
             previousRouting == FavoriteModelObject.ROUTING_ONLY &&
             returnedRouting == FavoriteModelObject.ROUTING_ONLY &&
             previousSelected.isNotBlank()
 
         if (returnedRouting != null) {
             routingType = returnedRouting
-            allowFallbacks = data.getBooleanExtra(ChooseProviderActivity.EXTRA_ALLOW_FALLBACKS, allowFallbacks)
+
             if (returnedIgnored != null) ignoredProviders = returnedIgnored
             if (returnedRouting == FavoriteModelObject.ROUTING_AUTOMATIC) {
                 selectedProvider = ""
-            } else if (addingBackupToExistingOnly) {
+            } else if (appendingPrimary) {
                 selectedProvider = previousSelected
             } else if (returnedSelected.isNotBlank()) {
                 selectedProvider = returnedSelected
@@ -268,23 +263,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             FavoriteModelObject.ROUTING_PREFERRED -> {
                 returnedOrder.forEach { appendUnique(nextPreferredOrder, it) }
                 nextPreferredOrder.forEach { appendUnique(nextProviders, it) }
-                returnedAdded.forEach { appendUnique(nextProviders, it) }
-                val uncheckedFromPreferred = previousPreferredOrder.filter { prev ->
-                    nextPreferredOrder.none { it.equals(prev, ignoreCase = true) }
-                }
-                // Keep starred-only providers in providers without silently adding them to preferredOrder,
-                // while dropping providers the user explicitly unchecked from preferredOrder.
-                val baseFavorites = returnedFavoriteProviders ?: previousProviders
-                baseFavorites.forEach { slug ->
-                    val wasUnchecked = uncheckedFromPreferred.any { it.equals(slug, ignoreCase = true) }
-                    if (!wasUnchecked && (
-                            returnedFavoriteProviders != null ||
-                                nextPreferredOrder.any { it.equals(slug, ignoreCase = true) }
-                            )
-                    ) {
-                        appendUnique(nextProviders, slug)
-                    }
-                }
                 if (nextPreferredOrder.isEmpty()) {
                     routingType = FavoriteModelObject.ROUTING_AUTOMATIC
                     selectedProvider = ""
@@ -293,11 +271,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             FavoriteModelObject.ROUTING_ONLY -> {
                 val baseFavorites = returnedFavoriteProviders ?: previousProviders
                 if (selectedProvider.isNotBlank()) appendUnique(nextProviders, selectedProvider)
-                if (!addingBackupToExistingOnly && returnedSelected.isNotBlank()) {
+                if (!appendingPrimary && returnedSelected.isNotBlank()) {
                     appendUnique(nextProviders, returnedSelected)
                 }
                 baseFavorites.forEach { appendUnique(nextProviders, it) }
-                if (addingBackupToExistingOnly && returnedSelected.isNotBlank()) {
+                if (appendingPrimary && returnedSelected.isNotBlank()) {
                     appendUnique(nextProviders, returnedSelected)
                 }
                 returnedAdded.forEach { appendUnique(nextProviders, it) }
@@ -316,17 +294,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         if (routingType == FavoriteModelObject.ROUTING_ONLY && selectedProvider.isBlank() && providers.isNotEmpty()) {
             selectedProvider = providers.first()
         }
-        if (!hadProviders && providers.isNotEmpty() && favorite.autoSwitchProvider == null) {
-            autoSwitchProvider = Preferences.getPreferences(this, "").getAutoSwitchProviderDefault()
-            bindingControls = true
-            switchAutoSwitch?.isChecked = autoSwitchProvider
-            bindingControls = false
-        }
+
         val changed = providers != previousProviders ||
             preferredOrder != previousPreferredOrder ||
             routingType != previousRouting ||
             selectedProvider != previousSelected ||
-            allowFallbacks != previousAllowFallbacks ||
             ignoredProviders != previousIgnored
         if (changed) {
             renderProviders()
@@ -345,12 +317,11 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         outState.putBoolean("state_user_changed_thinking", userChangedThinkingLevel)
         outState.putString("state_routing_type", routingType)
         outState.putString("state_selected_provider", selectedProvider)
-        outState.putBoolean("state_allow_fallbacks", allowFallbacks)
         outState.putStringArrayList("state_ignored_providers", ArrayList(ignoredProviders))
         outState.putStringArrayList("state_preferred_order", ArrayList(preferredOrder))
         outState.putStringArrayList("state_providers", ArrayList(providers))
         outState.putBoolean("state_auto_switch", autoSwitchProvider)
-        outState.putBoolean("state_retry_preferred", retryPreferredEachTurn)
+
         outState.putString("state_service_tier", selectedServiceTier.serialized)
         outState.putBoolean("state_streaming", streaming)
         temperatureControl?.value?.let { outState.putFloat("state_temperature", it) }
@@ -462,7 +433,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         if (supportsMultipleProviders) {
             state.getString("state_routing_type")?.let { routingType = it }
             state.getString("state_selected_provider")?.let { selectedProvider = it }
-            allowFallbacks = state.getBoolean("state_allow_fallbacks", allowFallbacks)
             state.getStringArrayList("state_ignored_providers")?.let { ignoredProviders = it.toList() }
             state.getStringArrayList("state_preferred_order")?.let { restored ->
                 preferredOrder.clear()
@@ -473,10 +443,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
                 providers.addAll(restored)
             }
             autoSwitchProvider = state.getBoolean("state_auto_switch", autoSwitchProvider)
-            retryPreferredEachTurn = state.getBoolean("state_retry_preferred", retryPreferredEachTurn)
+
             bindingControls = true
             switchAutoSwitch?.isChecked = autoSwitchProvider
-            switchRetryPreferred?.isChecked = retryPreferredEachTurn
+
             bindingControls = false
             renderProviders()
         }
@@ -515,16 +485,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         rowRoutingType = findViewById(R.id.row_routing_type)
         textRoutingType = findViewById(R.id.text_routing_type)
         rowAutoSwitch = findViewById(R.id.row_auto_switch_provider)
-        textAutoSwitchHint = findViewById(R.id.text_auto_switch_hint)
+
         switchAutoSwitch = findViewById(R.id.switch_auto_switch_provider)
-        rowRetryPreferred = findViewById(R.id.row_retry_preferred)
-        switchRetryPreferred = findViewById(R.id.switch_retry_preferred)
-        rowOnlyProvider = findViewById(R.id.row_only_provider)
-        iconOnlyProviderUnavailable = findViewById(R.id.icon_only_provider_unavailable)
-        onlyProviderContent = findViewById(R.id.only_provider_content)
-        textOnlyApiProfileName = findViewById(R.id.text_only_api_profile_name)
-        textOnlyProviderName = findViewById(R.id.text_only_provider_name)
-        btnRemoveOnlyProvider = findViewById(R.id.btn_remove_only_provider)
+
         textProviderListTitle = findViewById(R.id.text_provider_list_title)
         textProviderListHint = findViewById(R.id.text_provider_list_hint)
         listProviders = findViewById(R.id.list_profile_providers)
@@ -979,17 +942,10 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
     /* ------------------------------ Providers ------------------------------ */
 
-    private fun isProviderDragEnabled(): Boolean = when (routingType) {
-        FavoriteModelObject.ROUTING_PREFERRED -> true
-        FavoriteModelObject.ROUTING_ONLY -> autoSwitchProvider
-        else -> false
-    }
+    private fun isProviderDragEnabled(): Boolean =
+        providers.size > 1 && routingType != FavoriteModelObject.ROUTING_AUTOMATIC
 
-    private fun displayedProviders(): List<String> = if (routingType == FavoriteModelObject.ROUTING_ONLY) {
-        providers.filterNot { selectedProvider.isNotBlank() && it.equals(selectedProvider, ignoreCase = true) }
-    } else {
-        providers.toList()
-    }
+    private fun displayedProviders(): List<String> = providers.toList()
 
     private fun setupProviderRecycler() {
         val touchCallback = object : ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0) {
@@ -1011,7 +967,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         itemTouchHelper = helper
 
         val adapter = ProfileProviderAdapter(
-            apiProfileLabel = { endpoint.label.ifBlank { endpoint.host } },
             providerDisplayName = { slug -> RecentOnlyProvidersStore.get(this).displayName(slug) },
             isUnavailable = ::isProviderUnavailable,
             isDragEnabled = ::isProviderDragEnabled,
@@ -1028,22 +983,39 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         }
 
         rowRoutingType?.setOnClickListener { openChooseProvider(addMode = false) }
-        onlyProviderContent?.setOnClickListener { openChooseProvider(addMode = false) }
-        btnRemoveOnlyProvider?.setOnClickListener { removeOnlyProvider() }
+        fun editExclusions() {
+            val intent = buildChooseProviderIntent(false) ?: return
+            intent.putExtra(ChooseProviderActivity.EXTRA_EXCLUSIONS_ONLY, true)
+            pendingChooseProviderAddMode = false
+            chooseProviderLauncher.launch(intent)
+        }
+        val exclusions = ProfileProviderAdapter(
+            providerDisplayName = { RecentOnlyProvidersStore.get(this).displayName(it) },
+            isUnavailable = { false },
+            isDragEnabled = { false },
+            onStartDrag = {},
+            onRowClick = ::editExclusions,
+            onRemoveClick = { position ->
+                ignoredProviders = ignoredProviders.filterIndexed { index, _ -> index != position }
+                renderProviders()
+                onEdited()
+            }
+        )
+        excludedAdapter = exclusions
+        findViewById<RecyclerView>(R.id.profile_excluded_list).apply {
+            layoutManager = LinearLayoutManager(this@FavoriteModelProfileActivity)
+            this.adapter = exclusions
+        }
+        findViewById<View>(R.id.profile_add_excluded).setOnClickListener { editExclusions() }
         btnAddProvider?.setOnClickListener { openChooseProvider(addMode = true) }
         btnClearUnavailable?.setOnClickListener { confirmClearUnavailableProviders() }
 
         switchAutoSwitch?.setOnCheckedChangeListener { _, checked ->
             if (bindingControls) return@setOnCheckedChangeListener
             autoSwitchProvider = checked
-            providerAdapter?.notifyDataSetChanged()
             onEdited()
         }
-        switchRetryPreferred?.setOnCheckedChangeListener { _, checked ->
-            if (bindingControls) return@setOnCheckedChangeListener
-            retryPreferredEachTurn = checked
-            onEdited()
-        }
+
     }
 
     private fun seedProviderState() {
@@ -1052,7 +1024,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         routingType = favorite.routingType
         selectedProvider = favorite.selectedProvider
-        allowFallbacks = favorite.allowFallbacks
         ignoredProviders = favorite.ignoredProviders.toList()
 
         preferredOrder.clear()
@@ -1068,7 +1039,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         val initial = buildList {
             if (favorite.routingType == FavoriteModelObject.ROUTING_PREFERRED) {
                 addAll(preferredOrder)
-                addAll(favorite.favoriteProviders)
             } else if (favorite.routingType == FavoriteModelObject.ROUTING_ONLY) {
                 if (favorite.selectedProvider.isNotBlank()) {
                     add(favorite.selectedProvider)
@@ -1086,7 +1056,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         val globalAutoDefault = Preferences.getPreferences(this, "").getAutoSwitchProviderDefault()
         autoSwitchProvider = favorite.autoSwitchProvider ?: globalAutoDefault
-        retryPreferredEachTurn = favorite.retryPreferredEachTurn == true
 
         val discoveryPath = endpoint.providerDiscoveryPath.ifBlank { ApiEndpointObject.DEFAULT_PROVIDER_DISCOVERY_PATH }
         availableSlugs = ProviderAvailabilityStore.get(this)
@@ -1094,37 +1063,19 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         bindingControls = true
         switchAutoSwitch?.isChecked = autoSwitchProvider
-        switchRetryPreferred?.isChecked = retryPreferredEachTurn
+
         bindingControls = false
 
         renderProviders()
     }
 
     internal fun moveProvider(from: Int, to: Int): Boolean {
-        if (!isProviderDragEnabled()) return false
-        if (routingType == FavoriteModelObject.ROUTING_ONLY) {
-            val backups = displayedProviders().toMutableList()
-            if (from !in backups.indices || to !in backups.indices || from == to) return false
-            Collections.swap(backups, from, to)
-            providers.clear()
-            if (selectedProvider.isNotBlank()) providers.add(selectedProvider)
-            providers.addAll(backups)
-            providerAdapter?.move(from, to)
-            onEdited()
-            return true
-        }
-        if (from !in providers.indices || to !in providers.indices || from == to) return false
-        val movedFrom = providers[from]
-        val movedTo = providers[to]
-        Collections.swap(providers, from, to)
+        if (!isProviderDragEnabled() || from !in providers.indices || to !in providers.indices || from == to) return false
+        providers.add(to, providers.removeAt(from))
+        if (routingType == FavoriteModelObject.ROUTING_ONLY) selectedProvider = providers.first()
         if (routingType == FavoriteModelObject.ROUTING_PREFERRED) {
-            val preferredSet = preferredOrder.mapTo(HashSet()) { it.lowercase() }.apply {
-                add(movedFrom.lowercase())
-                add(movedTo.lowercase())
-            }
-            val reordered = providers.filter { it.lowercase() in preferredSet }
             preferredOrder.clear()
-            preferredOrder.addAll(reordered)
+            preferredOrder.addAll(providers)
         }
         providerAdapter?.move(from, to)
         onEdited()
@@ -1167,86 +1118,14 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         textRoutingType?.text = routingTypeLabel(routingType)
 
-        // Automatically Switch to Next Provider applies only to Only or Preferred routing.
         rowAutoSwitch?.isVisible = isOnly || isPreferred
-        textAutoSwitchHint?.setText(
-            when {
-                isPreferred && allowFallbacks -> R.string.model_picker_auto_switch_preferred_hint
-                isPreferred -> R.string.model_picker_auto_switch_preferred_strict_hint
-                else -> R.string.model_picker_auto_switch_profile_hint
-            }
-        )
-
-        // Retry Preferred Each Turn appears only in Preferred mode.
-        rowRetryPreferred?.isVisible = isPreferred
-
-        // Active Only provider card is separated above backup providers and never draggable.
-        val hasOnlyCard = isOnly && selectedProvider.isNotBlank()
-        rowOnlyProvider?.isVisible = hasOnlyCard
-        if (hasOnlyCard) {
-            val onlyName = RecentOnlyProvidersStore.get(this).displayName(selectedProvider)
-            textOnlyApiProfileName?.text = endpoint.label.ifBlank { endpoint.host }
-            textOnlyProviderName?.text = onlyName
-            iconOnlyProviderUnavailable?.isVisible = isProviderUnavailable(selectedProvider)
-            btnRemoveOnlyProvider?.contentDescription =
-                getString(R.string.model_profile_remove_provider_desc, onlyName)
-        }
-
-        // Section heading and subtext adapt for Only backup list vs Provider List.
-        textProviderListTitle?.setText(
-            if (isOnly) R.string.model_profile_backup_providers_title
-            else R.string.model_profile_provider_list_title
-        )
-        textProviderListHint?.isVisible = isOnly
-
-        val visibleList = displayedProviders()
-        listProviders?.isVisible = visibleList.isNotEmpty()
-        providerAdapter?.submit(visibleList)
-
-        val anyUnavailable = providers.any(::isProviderUnavailable) ||
-            (hasOnlyCard && isProviderUnavailable(selectedProvider))
-        btnClearUnavailable?.isVisible = anyUnavailable
-    }
-
-    private fun removeOnlyProvider() {
-        if (routingType != FavoriteModelObject.ROUTING_ONLY || selectedProvider.isBlank()) return
-        val removed = selectedProvider
-        val undoEndpointId = endpointId
-        val undoModelId = modelId
-        val undoGeneration = endpointSwitchGeneration
-        val previousProviders = providers.toList()
-        val previousPreferredOrder = preferredOrder.toList()
-        val previousSelected = selectedProvider
-        val previousRouting = routingType
-
-        providers.removeAll { it.equals(removed, ignoreCase = true) }
-        preferredOrder.removeAll { it.equals(removed, ignoreCase = true) }
-        if (providers.isEmpty()) {
-            routingType = FavoriteModelObject.ROUTING_AUTOMATIC
-            selectedProvider = ""
-        } else {
-            selectedProvider = providers.first()
-        }
-        renderProviders()
-        onEdited()
-
-        val rootView = findViewById<View>(R.id.root) ?: return
-        dismissPendingUndoSnackbar()
-        activeUndoSnackbar = Snackbar.make(rootView, R.string.model_profile_provider_removed, Snackbar.LENGTH_LONG)
-            .setAction(R.string.model_profile_provider_undo) {
-                if (endpointId != undoEndpointId || modelId != undoModelId || endpointSwitchGeneration != undoGeneration) {
-                    return@setAction
-                }
-                providers.clear()
-                providers.addAll(previousProviders)
-                preferredOrder.clear()
-                preferredOrder.addAll(previousPreferredOrder)
-                selectedProvider = previousSelected
-                routingType = previousRouting
-                renderProviders()
-                onEdited()
-            }
-            .also { it.show() }
+        findViewById<View>(R.id.profile_ordered_providers).isVisible = isOnly || isPreferred
+        textProviderListTitle?.setText(if (isOnly) R.string.model_profile_primary_title else R.string.model_profile_preferred_title)
+        textProviderListHint?.setText(if (isOnly) R.string.model_profile_primary_hint else R.string.model_profile_preferred_hint)
+        listProviders?.isVisible = providers.isNotEmpty()
+        providerAdapter?.submit(displayedProviders())
+        excludedAdapter?.submit(ignoredProviders)
+        btnClearUnavailable?.isVisible = providers.any(::isProviderUnavailable)
     }
 
     private fun removeProviderAt(position: Int) {
@@ -1337,11 +1216,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     internal fun buildChooseProviderIntent(addMode: Boolean): Intent? {
         val endpointPrefs = ApiEndpointPreferences.getApiEndpointPreferences(this)
         val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
-        val initialMode = if (routingType == FavoriteModelObject.ROUTING_AUTOMATIC) {
-            Preferences.getPreferences(this, "").getDefaultProviderRouting()
-        } else {
-            routingType
-        }
+        val initialMode = routingType
         val intent = FavoriteRoutingActions.buildRoutingIntent(
             this,
             endpointPrefs,
@@ -1368,7 +1243,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             ChooseProviderActivity.EXTRA_DRAFT_IGNORED_PROVIDERS,
             ArrayList(ignoredProviders)
         )
-        intent.putExtra(ChooseProviderActivity.EXTRA_DRAFT_ALLOW_FALLBACKS, allowFallbacks)
+        intent.putExtra(ChooseProviderActivity.EXTRA_DRAFT_ALLOW_FALLBACKS, autoSwitchProvider)
         intent.putStringArrayListExtra(
             ChooseProviderActivity.EXTRA_DRAFT_FAVORITE_PROVIDERS,
             ArrayList(providers)
@@ -1429,9 +1304,9 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     }
 
     private fun nonParameterSnapshot(): String =
-        "$endpointId|$modelId|${selectedEffort.serialized}|$routingType|$selectedProvider|$allowFallbacks|" +
+        "$endpointId|$modelId|${selectedEffort.serialized}|$routingType|$selectedProvider|" +
             "${preferredOrder.joinToString(",")}|${providers.joinToString(",")}|${ignoredProviders.joinToString(",")}|" +
-            "$autoSwitchProvider|$retryPreferredEachTurn|${selectedServiceTier.serialized}"
+            "$autoSwitchProvider|${selectedServiceTier.serialized}"
 
     private fun parameterSnapshot(): String =
         "$streaming|${temperatureControl?.value}|${topPControl?.value}|" +
@@ -1488,7 +1363,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             endpointId = endpointId,
             routingType = finalRoutingType,
             selectedProvider = finalSelectedProvider,
-            allowFallbacks = allowFallbacks,
+            allowFallbacks = autoSwitchProvider,
             providerOrder = finalProviderOrder,
             ignoredProviders = ignoredProviders,
             reasoningEffort = selectedEffort.serialized,
@@ -1502,17 +1377,15 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             autoSwitchProvider = if (supportsMultipleProviders) autoSwitchProvider else favorite.autoSwitchProvider,
             maxTokens = fieldMaxTokens?.text?.toString()?.trim()?.toIntOrNull()?.takeIf { it > 0 },
             serviceTier = if (supportsServiceTier) selectedServiceTier.serialized else favorite.serviceTier,
-            retryPreferredEachTurn = if (supportsMultipleProviders) retryPreferredEachTurn else favorite.retryPreferredEachTurn
+            retryPreferredEachTurn = null
         )
 
         FavoriteModelParameters.retainInheritedFields(this, updated)
+        val routingChanged = !ChatModelRouting.sameRouting(favorite, updated) ||
+            favorite.favoriteProviders != updated.favoriteProviders ||
+            favorite.autoSwitchProvider != updated.autoSwitchProvider
         val previousReasoningEffort = favorite.reasoningEffort
-        val previousServiceTier = favorite.serviceTier
 
-        val favPrefs = FavoriteModelsPreferences.getPreferences(this, ModelPickerScope.CHAT)
-        // Resolve ownership for the actual selection, including endpoint changes.
-        // A failed favorite write must never fall through to a temporary profile.
-        val savedToFavorite = favPrefs.isFavorite(modelId, endpointId)
         val saved = FavoriteModelParameters.saveProfile(this, updated)
         if (!saved) {
             Toast.makeText(this, R.string.label_sorry_action_failed, Toast.LENGTH_LONG).show()
@@ -1523,26 +1396,13 @@ class FavoriteModelProfileActivity : FragmentActivity() {
         selectedProvider = finalSelectedProvider
 
         currentChatPreferencesIfActiveModel()?.let { chatPrefs ->
-            PreferredStickyProvider.clear(chatPrefs)
-            if (savedToFavorite) {
-                FavoriteModelParameters.applyToChat(this, chatPrefs, modelId, endpointId)
-                if (!updated.reasoningEffort.equals(previousReasoningEffort, ignoreCase = true)) {
-                    chatPrefs.setReasoningEffortOverride("")
-                }
-                if (supportsServiceTier && !updated.serviceTier.equals(previousServiceTier, ignoreCase = true)) {
-                    ChatModelRouting.overrideFor(chatPrefs, endpointId, modelId)?.let { override ->
-                        override.serviceTier = updated.serviceTier
-                        ChatModelRouting.use(chatPrefs, override)
-                    }
-                }
-            } else {
-                FavoriteModelParameters.applyToChat(this, chatPrefs, modelId, endpointId)
-                if (capability.thinkingChoices().isNotEmpty()) {
-                    chatPrefs.setReasoningEffortOverride(updated.reasoningEffort)
-                }
-                if (supportsMultipleProviders || supportsServiceTier) {
-                    ChatModelRouting.use(chatPrefs, updated)
-                }
+            if (routingChanged) {
+                ChatModelRouting.clear(chatPrefs)
+                org.teslasoft.assistant.providers.ChatProviderAutoSwitch.clearNotice(chatPrefs)
+            }
+            FavoriteModelParameters.applyToChat(this, chatPrefs, modelId, endpointId)
+            if (!updated.reasoningEffort.equals(previousReasoningEffort, ignoreCase = true)) {
+                chatPrefs.setReasoningEffortOverride("")
             }
         }
 
@@ -1600,7 +1460,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
     }
 
     private class ProfileProviderAdapter(
-        private val apiProfileLabel: () -> String,
+
         private val providerDisplayName: (String) -> String,
         private val isUnavailable: (String) -> Boolean,
         private val isDragEnabled: () -> Boolean,
@@ -1619,7 +1479,7 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         fun move(from: Int, to: Int) {
             if (from !in items.indices || to !in items.indices || from == to) return
-            Collections.swap(items, from, to)
+            items.add(to, items.removeAt(from))
             notifyItemMoved(from, to)
         }
 
@@ -1631,26 +1491,20 @@ class FavoriteModelProfileActivity : FragmentActivity() {
 
         override fun getItemCount(): Int = items.size
 
-        @SuppressLint("ClickableViewAccessibility")
+
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val slug = items[position]
             val name = providerDisplayName(slug)
             val context = holder.itemView.context
-
-            holder.profileName.text = apiProfileLabel()
             holder.providerName.text = name
             holder.unavailableIcon.isVisible = isUnavailable(slug)
 
             val dragOn = isDragEnabled()
             holder.dragHandle.isVisible = dragOn
             holder.dragHandle.contentDescription = context.getString(R.string.model_profile_drag_provider_desc, name)
-            holder.dragHandle.setOnTouchListener { _, event ->
-                if (dragOn && event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    onStartDrag(holder)
-                    true
-                } else {
-                    false
-                }
+            holder.dragHandle.setOnLongClickListener {
+                if (dragOn) onStartDrag(holder)
+                dragOn
             }
 
             holder.content.setOnClickListener { onRowClick() }
@@ -1673,7 +1527,6 @@ class FavoriteModelProfileActivity : FragmentActivity() {
             val dragHandle: ImageView = view.findViewById(R.id.btn_drag_provider)
             val unavailableIcon: ImageView = view.findViewById(R.id.icon_provider_unavailable)
             val content: View = view.findViewById(R.id.profile_provider_content)
-            val profileName: TextView = view.findViewById(R.id.text_api_profile_name)
             val providerName: TextView = view.findViewById(R.id.text_provider_name)
             val removeButton: ImageButton = view.findViewById(R.id.btn_remove_provider)
         }
