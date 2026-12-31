@@ -26,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.teslasoft.assistant.preferences.ChatModelRouting
 import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.preferences.SecurePrefs
 import org.teslasoft.assistant.preferences.dto.FavoriteModelObject
@@ -105,6 +106,28 @@ class PreferredStickyProviderTest {
             retryOn, chat, "or-ep", "claude-sonnet", today = "2026-12-30"
         )!!
         assertEquals(listOf("together", "anthropic"), resolved.providerOrder)
+    }
+
+    @Test
+    fun automaticSwitchKeepsConversationProvidersAcrossTwoFailures() {
+        val context = RuntimeEnvironment.getApplication()
+        val chat = Preferences.getPreferences(context, "chat-switch-list")
+        val initial = FavoriteModelObject(
+            modelId = "model", endpointId = "endpoint",
+            routingType = FavoriteModelObject.ROUTING_ONLY,
+            selectedProvider = "a", favoriteProviders = listOf("a", "c", "d"),
+            autoSwitchProvider = true
+        )
+        ChatModelRouting.useQuickSettings(chat, initial)
+        for (expected in listOf("c", "d")) {
+            val configured = ChatModelRouting.configured(context, chat, "endpoint", "model")!!
+            val plan = ChatProviderAutoSwitch.resolveSwitch(configured, configured, emptySet())!!
+            assertEquals(expected, plan.nextProvider)
+            ChatModelRouting.useAfterSwitch(chat, plan.nextRouting)
+        }
+        val finalRouting = ChatModelRouting.configured(context, chat, "endpoint", "model")!!
+        assertEquals(initial.favoriteProviders, finalRouting.favoriteProviders)
+        assertEquals("d", finalRouting.selectedProvider)
     }
 
     @Test
