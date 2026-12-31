@@ -222,6 +222,7 @@ object ChatModelRouting {
     fun recordRecent(context: Context, routing: FavoriteModelObject) {
         val entry = FavoriteModelObject(routing.modelId, routing.endpointId)
         routing.copyRoutingTo(entry)
+        entry.autoSwitchProvider = routing.autoSwitchProvider
         runCatching { RecentModelsPreferences(context).recordRouting(entry) }
     }
 
