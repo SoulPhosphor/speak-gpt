@@ -4605,6 +4605,7 @@
         <item name="android:elevation">@dimen/memory_attachment_strip_elevation</item>
     </style>
     <style name="Widget.App.ModelPicker.Screen" parent="">
+        <item name="android:background">?attr/appPageBackgroundColor</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:focusableInTouchMode">true</item>
@@ -4614,6 +4615,8 @@
         <item name="android:layout_marginTop">@dimen/model_picker_section_gap</item>
     </style>
     <style name="Widget.App.ModelPicker.SearchField" parent="Widget.App.Bookmark.SearchField">
+        <item name="android:textColor">?attr/appSearchFieldTextColor</item>
+        <item name="android:textColorHint">?attr/appHintTextColor</item>
         <item name="android:paddingEnd">@dimen/model_picker_search_padding_end</item>
         <item name="android:singleLine">true</item>
     </style>
@@ -4991,7 +4994,12 @@
         <item name="android:layout_marginTop">0dp</item>
     </style>
 
+    <style name="Widget.App.ModelPicker.CatalogSearchField" parent="Widget.App.SearchPill.Field">
+        <item name="android:textColor">?attr/appSearchFieldTextColor</item>
+        <item name="android:textColorHint">?attr/appHintTextColor</item>
+    </style>
     <style name="Widget.App.ModelPicker.Sort" parent="Widget.App.ModelPicker.Action">
+        <item name="android:tint">?attr/appTextColor</item>
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="android:padding">12dp</item>
