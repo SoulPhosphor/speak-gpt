@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/action_bar" style="@style/Widget.App.ActionBar" android:layout_width="match_parent">
+        <ImageButton android:id="@+id/btn_back" style="@style/Widget.App.ActionBar.BackButton" />
+        <TextView style="@style/Widget.App.ActionBar.Title" android:text="@string/mem_filter_tags" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+    <LinearLayout style="@style/Widget.App.SearchPill" android:layout_marginHorizontal="16dp">
+        <EditText android:id="@+id/tag_query" style="@style/Widget.App.SearchPill.Field"
+            android:paddingStart="16dp" android:layout_weight="1" android:hint="@string/filter_tags_search"
+            android:inputType="text" android:imeOptions="actionSearch" />
+    </LinearLayout>
+    <ListView android:id="@+id/tag_index" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:paddingHorizontal="12dp" android:clipToPadding="false" android:divider="@null" />
+</LinearLayout>

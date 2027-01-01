@@ -54,8 +54,7 @@ internal class ModelPickerCatalog(
         NEWEST(R.string.mem_filter_sort_newest)
     }
 
-    private val profileRow = header.findViewById<View>(R.id.model_browser_profile_row)
-    private val profileValue = header.findViewById<TextView>(R.id.model_browser_profile)
+    val hasProfileChoice get() = profiles.size > 1
     private val searchScope = header.findViewById<TextView>(R.id.model_browser_search_scope)
     private val scopeChevron = searchScope.compoundDrawablesRelative[2]
     private val searchRow = header.findViewById<LinearLayout>(R.id.model_browser_search_row)
@@ -99,13 +98,32 @@ internal class ModelPickerCatalog(
         private set
     val loading get() = pageLoading || providerLoading
 
-    init {
+    private var profileField: TextView? = null
+
+    fun bindProfileField(profileValue: TextView) {
+        if (!hasProfileChoice) return
+        profileField = profileValue
+        profileValue.text = profile?.let(::profileLabel)
+        val bar = profileValue.parent as View
+        val labels = profiles.map(::profileLabel)
+        fun fit() = AppDropdown.sizeToOptions(profileValue, labels) {
+            // Leave room for the back button and the auto-sizing, two-line title.
+            (bar.width - 184 * bar.resources.displayMetrics.density).toInt()
+                .coerceAtLeast(bar.width / 3)
+        }
+        bar.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+            if (r - l != oldR - oldL) fit()
+        }
+        fit()
         profileValue.setOnClickListener {
             AppDropdown.show(profileValue, profiles.map(::profileLabel), profiles.indexOfFirst { it.id == profile?.id }) { index ->
                 profile = profiles[index]
                 restart()
             }
         }
+    }
+
+    init {
         searchScope.setOnClickListener {
             AppDropdown.show(
                 searchScope,
@@ -455,8 +473,7 @@ internal class ModelPickerCatalog(
     }
 
     private fun renderControls() {
-        profileRow.isVisible = profiles.size > 1
-        profileValue.text = profile?.let(::profileLabel)
+        profileField?.text = profile?.let(::profileLabel)
         // Keep the label and divider even when AI Models is the only scope.
         val canSwitchScope = hasInlineProviders || providerDirectory.size > 1
         if (searchScope.isClickable != canSwitchScope) {

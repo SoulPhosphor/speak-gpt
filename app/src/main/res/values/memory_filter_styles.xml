@@ -1,0 +1,65 @@
+<resources>
+    <style name="Widget.App.ActionBar.FilterPanel" parent="Widget.App.ActionBar" />
+    <style name="Widget.App.Filter.Reset" parent="Widget.App.Dropdown.CanonicalLabel">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="Widget.App.Chip.Removable.Filter" parent="Widget.App.Chip.Removable">
+        <item name="chipBackgroundColor">?attr/appFilterChipBackgroundColor</item>
+        <item name="chipCornerRadius">@dimen/dropdown_corner_radius</item>
+        <item name="chipStrokeColor">?attr/appDropdownBorderColor</item>
+        <item name="android:textColor">?attr/appTextColor</item>
+        <item name="closeIconTint">?attr/appTextColor</item>
+        <item name="closeIconVisible">true</item>
+        <item name="rippleColor">?attr/appRippleColor</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+    <style name="Widget.App.Filter.Input" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:background">@drawable/bg_dropdown_closed</item>
+        <item name="android:textColor">?attr/appDropdownTextColor</item>
+        <item name="android:textColorHint">?attr/appHintTextColor</item>
+        <item name="android:fontFamily">?attr/appFontFamily</item>
+        <item name="android:textSize">@dimen/dropdown_value_text_size</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:textColorHighlight">?attr/appTextSelectionHighlightColor</item>
+    </style>
+    <style name="Widget.App.Filter.Icon" parent="Widget.App.MemoryBrowser.HeaderIcon">
+        <item name="android:layout_width">44dp</item>
+    </style>
+    <style name="Widget.App.Filter.Day" parent="Widget.App.Filter.Input">
+        <item name="android:hint">MM/DD/YYYY</item>
+        <item name="android:inputType">date</item>
+        <item name="android:digits">0123456789/</item>
+        <item name="android:maxLength">10</item>
+    </style>
+    <style name="Widget.App.Filter.Tag" parent="Widget.App.Row.Title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">10dp</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:maxLines">8</item>
+    </style>
+    <string name="pending_breakdown">%1$d Total Pending\n%2$d Regular\n%3$d Imported</string>
+    <string name="pending_reject">Reject</string>
+    <string name="pending_defer">Defer</string>
+    <string name="pending_undefer">Remove Deferral</string>
+    <string name="filter_tags_search">Search Tags</string>
+    <string name="filter_tags_clear">Clear All</string>
+    <string name="filter_date_title">Date Filtering</string>
+    <string name="filter_add_date">Add Date Filter</string>
+    <string name="filter_date_start">Start Date</string>
+    <string name="filter_date_end">End Date</string>
+    <string name="filter_to">To</string>
+</resources>

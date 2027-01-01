@@ -950,6 +950,41 @@ page content below the panel. It holds a search-only
 Spacing lives in `header_search_panel_*`. Current user: every log viewer screen
 (`LogSearchBar`).
 
+### Filter Panel Header
+
+Use `Widget.App.ActionBar.FilterPanel` for the memory filter panel in
+`activity_memory_filter_panel.xml`. The auto-sizing left-aligned title ends
+before **Reset**. Place the borderless text action immediately before the
+trailing double back chevron (`ic_back`). The entire padded 48dp-high
+`Widget.App.Filter.Reset` target clears filters and unfinished entries in
+place. Keep the header fixed while the body scrolls. Apply `ScreenChrome`
+and its keyboard-aware system insets to the page. The shared model rule
+panel retains its separate Apply action.
+
+### Dropdown Headers
+
+The memory browser places `Widget.App.Dropdown.CanonicalValue` in the
+title space. Borderless actions share the remaining row. The attachment
+picker retains its title. In the model picker, View All places the same
+control at the trailing edge for multiple available API profiles. Size it
+to the longest label with `AppDropdown.sizeToOptions`, reserving room for
+the auto-sizing title. Keep the original centered header on other tabs and
+for a single available profile.
+
+### Memory Filter Controls
+
+Use the model picker’s `SegmentedPill`, `FilterPill` and `FilterOption`
+for date kinds. Place editable dates with calendar actions below the hint,
+stacking them when space is limited. **Add Date Filter** commits one
+removable row. Ranges include both endpoints. Ranges of one kind are
+alternatives and different kinds must all match. Processed applies only
+to pending drafts. Important follows event recurrence.
+
+Multi-select filters stage a value until **Add**. Use
+`Widget.App.Chip.Removable.Filter` for selections, with the dropdown
+corner radius. Tag suggestions stay below the field. The tag icon opens
+a read-only alphabetical index with persistent search.
+
 ### Close-panel header
 
 Use:

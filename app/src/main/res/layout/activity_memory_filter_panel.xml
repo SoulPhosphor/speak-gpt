@@ -16,13 +16,6 @@
 * limitations under the License.
 **************************************************************************/
 -->
-<!-- Memory Filters panel (owner ruling, July 8 2026). Slides in from the right;
-     header holds the title + close-X; body is a scrolling list of five filter
-     sections (Sort, Scope, Type, Source, Tags — Status left the panel the
-     same evening: the browser's Memories | Pending toggle owns the status
-     split) in Title Case with each selection rendered as a pill (10dp
-     corners) with a tiny × to remove. Category rows are populated in code so
-     options can be added over time without a layout rewrite. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -31,16 +24,28 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/action_bar"
-        style="@style/Widget.App.ActionBar">
+        style="@style/Widget.App.ActionBar.FilterPanel">
 
         <TextView
             android:id="@+id/activity_title"
             style="@style/Widget.App.ActionBar.Title.LeftAligned"
-            android:text="@string/title_memory_filters" />
+            android:text="@string/title_memory_filters"
+            app:layout_constraintEnd_toStartOf="@+id/btn_reset_filters" />
+
+        <TextView
+            android:id="@+id/btn_reset_filters"
+            style="@style/Widget.App.Filter.Reset"
+            android:text="@string/btn_reset"
+            app:layout_constraintEnd_toStartOf="@+id/btn_close"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
 
         <ImageButton
             android:id="@+id/btn_close"
             style="@style/Widget.App.ActionBar.CloseButton"
+            android:src="@drawable/ic_back"
+            app:srcCompat="@drawable/ic_back"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/mem_filter_close"
             android:tooltipText="@string/mem_filter_close" />
     </androidx.constraintlayout.widget.ConstraintLayout>
@@ -80,17 +85,6 @@
                 android:text="@string/rule_apply"
                 android:visibility="gone" />
 
-            <!-- Reset Filters: the shared destructive button, one third of the
-                 screen width (set in code) and centered, with its label
-                 centered inside it. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_reset_filters"
-                style="@style/AppButton.Destructive"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="24dp"
-                android:text="@string/mem_filter_reset_full" />
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

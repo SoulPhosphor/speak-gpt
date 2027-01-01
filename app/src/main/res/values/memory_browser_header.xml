@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Widget.App.ActionBar.MemoryBrowser" parent="Widget.App.ActionBar">
+        <item name="android:minHeight">64dp</item>
+    </style>
+
+    <style name="Widget.App.MemoryBrowser.HeaderIcon" parent="Widget.App.ActionBar.ChainedButton">
+        <item name="android:layout_width">36dp</item>
+        <item name="android:layout_marginEnd">0dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:layout_marginBottom">0dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">?attr/colorPrimary</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:padding">4dp</item>
+    </style>
+
+    <string name="memory_browser_pending">Pending Memories</string>
+    <string name="memory_browser_archived">Archived Memories</string>
+    <string name="memory_browser_import">Import Memories</string>
+    <string name="memory_browser_pending_info">Pending Memory Count</string>
+</resources>

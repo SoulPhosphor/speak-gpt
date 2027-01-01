@@ -278,6 +278,11 @@ class MemoryRowAdapter(
             badge.text = row.badge
         }
 
+        if (row.pendingActions) {
+            action.setImageResource(R.drawable.ic_more_vert)
+            action.contentDescription = context.getString(R.string.memory_row_actions)
+            action.tooltipText = action.contentDescription
+        }
         if (row.hasAction) {
             action.visibility = View.VISIBLE
             action.setOnClickListener { listener?.onAction(row, it) }

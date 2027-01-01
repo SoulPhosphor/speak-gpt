@@ -1355,6 +1355,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 handleModelSelection(typedModel, endpoint.id, RoutingChoice.Saved)
             }
         )
+        catalog?.bindProfileField(requireView().findViewById(R.id.model_browser_header_profile))
         list.setItemsCanFocus(true)
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(view: AbsListView, scrollState: Int) = Unit
@@ -1673,6 +1674,13 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
             else imageMode || showingAll || query.isNotEmpty()
 
         if (chatPicker) {
+            val showProfile = allMode && catalog?.hasProfileChoice == true
+            selectorTitle?.isVisible = !showProfile
+            view?.findViewById<TextView>(R.id.catalog_title)?.apply {
+                text = selectorTitle?.text
+                isVisible = showProfile
+            }
+            view?.findViewById<View>(R.id.model_browser_header_profile)?.isVisible = showProfile
             btnFavorites?.isChecked = pickerTab == PickerTab.FAVORITES
             btnRecent?.isChecked = pickerTab == PickerTab.RECENT
             btnViewAll?.isChecked = allMode

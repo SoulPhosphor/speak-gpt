@@ -195,8 +195,11 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
                 if (shownViewKey != current.key) {
                     shownViewKey = current.key
                     selector.text = current.label
-                    AppDropdown.sizeToOptions(selector, views.map { it.label }) {
-                        (selector.parent as? View)?.width ?: 0
+                    // A header selector fills the space left by the visible actions.
+                    if (selector.layoutParams.width != android.view.ViewGroup.LayoutParams.MATCH_PARENT) {
+                        AppDropdown.sizeToOptions(selector, views.map { it.label }) {
+                            (selector.parent as? View)?.width ?: 0
+                        }
                     }
                 }
             }
@@ -281,7 +284,7 @@ abstract class MemoryScreenActivity : SettingsPageActivity(), MemoryRowAdapter.O
         return super.dispatchTouchEvent(ev)
     }
 
-    private fun isTouchInside(view: View, ev: MotionEvent): Boolean {
+    protected fun isTouchInside(view: View, ev: MotionEvent): Boolean {
         val location = IntArray(2)
         view.getLocationOnScreen(location)
         val x = ev.rawX

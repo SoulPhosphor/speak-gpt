@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="12dp" android:orientation="vertical">
+    <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/filter_date_title" />
+    <org.teslasoft.assistant.ui.widgets.SegmentedPill android:id="@+id/date_kind"
+        style="@style/Widget.App.ModelPicker.FilterPill" android:layout_width="match_parent"
+        android:layout_weight="0" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/date_created" style="@style/Widget.App.ModelPicker.FilterOption" android:text="Created" />
+        <TextView android:id="@+id/date_processed" style="@style/Widget.App.ModelPicker.FilterOption" android:text="Processed" />
+        <TextView android:id="@+id/date_important" style="@style/Widget.App.ModelPicker.FilterOption" android:text="Important" />
+    </org.teslasoft.assistant.ui.widgets.SegmentedPill>
+    <TextView android:id="@+id/date_help" style="@style/Widget.App.Section.Hint" />
+    <LinearLayout android:id="@+id/date_inputs" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center">
+        <LinearLayout android:id="@+id/start_group" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <EditText android:id="@+id/start_date" style="@style/Widget.App.Filter.Day" android:contentDescription="@string/filter_date_start" />
+            <ImageButton android:id="@+id/start_calendar" style="@style/Widget.App.Filter.Icon" android:contentDescription="@string/filter_date_start" android:src="@drawable/ic_filter_calendar" />
+        </LinearLayout>
+        <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/filter_to" android:paddingHorizontal="4dp" />
+        <LinearLayout android:id="@+id/end_group" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <EditText android:id="@+id/end_date" style="@style/Widget.App.Filter.Day" android:contentDescription="@string/filter_date_end" />
+            <ImageButton android:id="@+id/end_calendar" style="@style/Widget.App.Filter.Icon" android:contentDescription="@string/filter_date_end" android:src="@drawable/ic_filter_calendar" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/date_error" style="@style/Widget.App.Section.Hint" android:textColor="?attr/appErrorAccentColor" android:visibility="gone" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/add_date" style="@style/AppButton.Primary.Inline.Centered" android:text="@string/filter_add_date" />
+    <LinearLayout android:id="@+id/date_chips" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>

@@ -3,6 +3,7 @@
         <TextView android:id="@+id/pending_heading" style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_title" />
         <ImageButton android:id="@+id/review_restore_parent" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_history" android:contentDescription="@string/pending_review_restore" />
         <ImageButton android:id="@+id/review_info" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_info" android:contentDescription="@string/mem_info_action" />
+        <ImageButton android:id="@+id/review_more" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_more_vert" android:contentDescription="@string/memory_row_actions" />
     </LinearLayout>
     <include android:id="@+id/review_fields" layout="@layout/view_pending_review_fields" />
     <LinearLayout android:id="@+id/review_parent_actions" style="@style/Widget.App.PendingReview.Actions">
