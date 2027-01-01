@@ -1,0 +1,18 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp">
+    <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_filter_tags" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <EditText android:id="@+id/tag_query" style="@style/Widget.App.Filter.Input"
+            android:hint="@string/filter_tags_search" android:inputType="text" android:imeOptions="actionSearch" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/add_tag"
+            style="@style/AppButton.Primary.Inline.Trailing" android:text="@string/btn_add" android:enabled="false" />
+        <ImageButton android:id="@+id/browse_tags" style="@style/Widget.App.Filter.Icon"
+            android:src="@drawable/ic_filter_tag" android:contentDescription="@string/mem_filter_tags" />
+    </LinearLayout>
+    <ListView android:id="@+id/tag_suggestions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:visibility="gone" android:divider="@null"
+        android:background="@drawable/bg_dropdown_closed" />
+    <com.google.android.material.chip.ChipGroup android:id="@+id/tag_chips"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@+id/clear_tags" style="@style/Widget.App.Filter.Reset" android:text="@string/filter_tags_clear" />
+</LinearLayout>

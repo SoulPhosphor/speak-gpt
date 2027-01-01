@@ -16,51 +16,27 @@
 
 package org.teslasoft.assistant.ui.activities.memory
 
-import android.content.res.ColorStateList
-import android.content.res.Configuration
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.graphics.drawable.toDrawable
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import com.google.android.material.elevation.SurfaceColors
 import org.teslasoft.assistant.ui.activities.SettingsPageActivity
 import org.teslasoft.assistant.R
-import org.teslasoft.assistant.preferences.Preferences
 import org.teslasoft.assistant.theme.ThemeManager
 import org.teslasoft.assistant.ui.widgets.AppDropdown
+import org.teslasoft.assistant.ui.util.ScreenChrome
 
-/**
- * "Memory Filters" — slide-out panel that replaces the old chip-row (owner
- * ruling, July 8 2026). Five sections: Sort, Scope, Type, Source, Tags —
- * Status left the panel the same evening (owner ruling: the browser's
- * Memories | Pending toggle owns the status split; a Status filter here was
- * a duplicate).
- *
- * Sort and Source are single-select (Source has only two real values — the
- * "if only two options, no multi" rule). Everything else is multi-select:
- * tapping the section opens a checkbox dialog, and each chosen value becomes
- * a chip pill (10dp corners) just below the section with a tiny × to remove.
- *
- * Selections auto-apply — the shared MemoryBrowserFilterState is edited in
- * place, and closing the panel returns to the browser which reloads onResume.
- * No Apply button, no OK/Cancel round-trip.
- *
- * The Tag list is dynamic: the browser passes its currently-known tags as an
- * intent extra so the panel's picker matches what the user can actually see.
- */
+/** Shared filter panel. Memory filters apply on selection or explicit Add.
+ * Model rules keep a private working set until Apply. */
 class MemoryFilterPanelActivity : SettingsPageActivity() {
 
-    private var preferences: Preferences? = null
+    private var dateEditor: DateFilterEditor? = null
 
     private var actionBar: ConstraintLayout? = null
     private var btnClose: ImageButton? = null
@@ -86,7 +62,6 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_memory_filter_panel)
 
-        preferences = Preferences.getPreferences(this, "")
         availableTags = intent.getStringArrayExtra(EXTRA_AVAILABLE_TAGS)?.toList() ?: emptyList()
         availableScopes = intent.getStringArrayExtra(EXTRA_AVAILABLE_SCOPES)?.toSet() ?: emptySet()
         availableTypes = intent.getStringArrayExtra(EXTRA_AVAILABLE_TYPES)?.toSet() ?: emptySet()
@@ -105,13 +80,11 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             status = state?.getString("status") ?: "all"
             sort = state?.getString("sort") ?: "newest"
         }
-        applyTheme()
+        ScreenChrome.apply(this, actionBar, null)
+        ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
         btnClose?.setOnClickListener { finish() }
 
-        // Reset Filters: shared destructive button, one third of the screen
-        // width (its label centers inside it on its own).
-        findViewById<MaterialButton>(R.id.btn_reset_filters)?.apply {
-            layoutParams = layoutParams.apply { width = resources.displayMetrics.widthPixels / 3 }
+        findViewById<TextView>(R.id.btn_reset_filters).apply {
             setOnClickListener {
                 if (ruleMode) {
                     models.clear()
@@ -119,11 +92,14 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
                     status = "all"
                     sort = "newest"
                 } else MemoryBrowserFilterState.reset()
+                currentFocus?.clearFocus()
                 buildSections()
+                findViewById<View>(R.id.scroll).scrollTo(0, 0)
             }
         }
 
         buildSections()
+        dateEditor?.restore(savedInstanceState)
         if (ruleMode) findViewById<MaterialButton>(R.id.rule_apply).apply {
             visibility = View.VISIBLE
             setOnClickListener {
@@ -141,6 +117,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        dateEditor?.save(outState)
         if (ruleMode) outState.putAll(ruleState())
         super.onSaveInstanceState(outState)
     }
@@ -151,54 +128,6 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         // Pair with the entry animation from the browser — slide out to the right.
         if (!usesSettingsPageMotion) overridePendingTransition(R.anim.anim_hold, R.anim.slide_out_right)
     }
-
-    /* ------------------------------ theme + insets ------------------------------ */
-
-    @Suppress("DEPRECATION")
-    private fun applyTheme() {
-        val amoled = isDarkThemeEnabled() && preferences?.getAmoledPitchBlack() == true
-        ThemeManager.getThemeManager().applyTheme(this, amoled)
-
-        if (amoled) {
-            window.setBackgroundDrawableResource(R.color.amoled_window_background)
-            if (Build.VERSION.SDK_INT <= 34) {
-                window.navigationBarColor = ResourcesCompat.getColor(resources, R.color.amoled_window_background, theme)
-                window.statusBarColor = ResourcesCompat.getColor(resources, R.color.amoled_accent_50, theme)
-            }
-            actionBar?.setBackgroundColor(ResourcesCompat.getColor(resources, R.color.amoled_accent_50, theme))
-            btnClose?.backgroundTintList = ColorStateList.valueOf(ResourcesCompat.getColor(resources, R.color.amoled_accent_50, theme))
-        } else {
-            window.setBackgroundDrawable(SurfaceColors.SURFACE_0.getColor(this).toDrawable())
-            if (Build.VERSION.SDK_INT <= 34) {
-                window.navigationBarColor = SurfaceColors.SURFACE_0.getColor(this)
-                window.statusBarColor = SurfaceColors.SURFACE_4.getColor(this)
-            }
-            actionBar?.setBackgroundColor(SurfaceColors.SURFACE_4.getColor(this))
-            btnClose?.backgroundTintList = ColorStateList.valueOf(SurfaceColors.SURFACE_4.getColor(this))
-        }
-    }
-
-    private fun isDarkThemeEnabled(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        adjustPaddings()
-    }
-
-    private fun adjustPaddings() {
-        if (Build.VERSION.SDK_INT < 35) return
-        try {
-            actionBar?.setPadding(
-                0,
-                window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top,
-                0,
-                0
-            )
-        } catch (_: Exception) { /* unused */ }
-    }
-
-    /* ------------------------------ sections ------------------------------ */
 
     private fun buildSections() {
         val root = sectionsContainer ?: return
@@ -249,16 +178,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             apply = { MemoryBrowserFilterState.source = it }
         )
 
-        addDropdownSection(root, getString(R.string.md_date),
-            listOf("all" to getString(R.string.mem_filter_option_all), "dated" to getString(R.string.md_has)),
-            { if (MemoryBrowserFilterState.hasDate) "dated" else "all" }) {
-            MemoryBrowserFilterState.hasDate = it == "dated"
-        }
+        dateEditor = DateFilterEditor(this, root, intent.getBooleanExtra("pendingFilter", false))
 
-        // Scope, Type, and Tags are multi-select dropdowns (owner ruling, Aug 3
-        // 2026): the value stays "Select", each pick drops into a chip below,
-        // and a picked option leaves the list until its chip is removed. Scope
-        // and Type additionally grey out options absent from the loaded set.
         addMultiDropdownSection(
             root, getString(R.string.mem_edit_label_scope),
             options = SCOPE_KEYS.map { it to scopeLabel(it) },
@@ -315,62 +236,15 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         // Status filter here was a duplicate. FilterState.status remains as
         // the entry-point plumbing the toggle reads.
 
-        // Tags are already only the tags that exist in the loaded set, so every
-        // listed option is available.
-        addMultiDropdownSection(
-            root, getString(R.string.mem_filter_tags),
-            options = availableTags.map { it to it },
-            available = availableTags.toSet(),
-            selection = MemoryBrowserFilterState.tags
-        )
+        addTagEditor(root, availableTags)
     }
 
-    /**
-     * A single-value canonical dropdown row: label on the left, control filling
-     * the rest of the same line. Tapping the value opens AppDropdown.
-     */
     private fun addPendingFilters(root: LinearLayout) {
         val f = MemoryBrowserFilterState
-        if (intent.getBooleanExtra("hasImported",false)) {
-            root.addView(TextView(this,null,0,R.style.Widget_App_Row_Title).apply { text = "Memory Source" })
-            val group = android.widget.RadioGroup(this)
-            for ((key,label) in listOf("all" to "All Memories","regular" to "Regular Memories","import" to "Imported Memories")) {
-                val button = com.google.android.material.radiobutton.MaterialRadioButton(this)
-                button.id = android.view.View.generateViewId()
-                button.text = label
-                group.addView(button)
-                if (key == f.pendingSource) group.check(button.id)
-                button.setOnClickListener { f.pendingSource = key }
-            }
-            root.addView(group)
-        }
-        val row = layoutInflater.inflate(R.layout.view_memory_filter_dropdown,root,false)
-        row.findViewById<TextView>(R.id.label).text = "Processing Date"
-        val value = row.findViewById<TextView>(R.id.value)
-        val choices = listOf("All Dates","Select Date","Unknown Date")
-        fun render() {
-            value.text = when (f.processingDate) {
-                "all" -> choices[0]
-                "unknown" -> choices[2]
-                else -> f.processingDate
-            }
-        }
-        render()
-        value.setOnClickListener {
-            AppDropdown.show(value,choices,when(f.processingDate) { "all" -> 0; "unknown" -> 2; else -> 1 }) { index ->
-                if (index == 1) {
-                    val initial = runCatching { java.time.LocalDate.parse(f.processingDate) }.getOrDefault(java.time.LocalDate.now())
-                    android.app.DatePickerDialog(this,{ _,y,m,d ->
-                        f.processingDate = java.time.LocalDate.of(y,m+1,d).toString()
-                        render()
-                    },initial.year,initial.monthValue-1,initial.dayOfMonth).show()
-                } else {
-                    f.processingDate = if (index == 0) "all" else "unknown"
-                    render()
-                }
-            }
-        }
-        root.addView(row)
+        addDropdownSection(root, "Memory Source", listOf(
+            "all" to "All Memories", "regular" to "Regular Memories",
+            "import" to "Imported Memories", "deferred" to "Deferred Memories"
+        ), { f.pendingSource }) { f.pendingSource = it }
     }
 
     private fun addDropdownSection(
@@ -399,13 +273,6 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         root.addView(row)
     }
 
-    /**
-     * A multi-select dropdown section in the canonical dropdown style.
-     * The value stays "Select" (it is the add-another control); each pick drops
-     * into a chip below and leaves the dropdown list until its chip's × returns
-     * it. Options absent from [available] use the shared disabled treatment and
-     * cannot be picked (owner ruling, Aug 3 2026).
-     */
     private fun addMultiDropdownSection(
         root: LinearLayout,
         label: String,
@@ -422,10 +289,11 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
 
         val row = layoutInflater.inflate(R.layout.view_memory_filter_dropdown, section, false)
         row.findViewById<TextView>(R.id.label).text = label
-        // The value never changes — it is the "add another" affordance; the
-        // chips below carry the current selection (owner ruling, Aug 3 2026).
-        row.findViewById<TextView>(R.id.value).text = getString(R.string.mem_dropdown_select)
         val valueView = row.findViewById<TextView>(R.id.value)
+        valueView.setText(R.string.mem_dropdown_select)
+        val add = row.findViewById<MaterialButton>(R.id.add_filter_choice)
+        var staged: Pair<String, String>? = null
+        if (!ruleMode) add.visibility = View.VISIBLE
 
         val pills = ChipGroup(this).apply {
             chipSpacingHorizontal = dp(6)
@@ -440,11 +308,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             pills.removeAllViews()
             for (key in selection) {
                 val chipLabel = options.firstOrNull { it.first == key }?.second ?: key
-                val chip = Chip(this).apply {
+                val chip = (layoutInflater.inflate(R.layout.view_filter_chip, pills, false) as Chip).apply {
                     text = chipLabel
-                    isCloseIconVisible = true
-                    chipBackgroundColor = android.content.res.ColorStateList.valueOf(com.google.android.material.color.MaterialColors.getColor(context, R.attr.appFilterChipBackgroundColor, "appFilterChipBackgroundColor"))
-                    chipCornerRadius = dp(10).toFloat()
                     setOnCloseIconClickListener {
                         // Removing a chip returns its option to the dropdown list.
                         selection.remove(key)
@@ -456,6 +321,15 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             pills.visibility = if (selection.isEmpty()) View.GONE else View.VISIBLE
         }
 
+        add.setOnClickListener {
+            val choice = staged ?: return@setOnClickListener
+            selection.add(choice.first)
+            staged = null
+            valueView.setText(R.string.mem_dropdown_select)
+            add.isEnabled = false
+            rebuildPills()
+        }
+
         valueView.setOnClickListener {
             // Only offer what is not already chosen; picking removes it from the
             // list until the chip is closed.
@@ -464,11 +338,17 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             AppDropdown.show(
                 anchor = valueView,
                 labels = remaining.map { it.second },
-                selectedIndex = -1,
+                selectedIndex = remaining.indexOfFirst { it.first == staged?.first },
                 isOptionEnabled = { index -> remaining[index].first in available }
             ) { index ->
-                selection.add(remaining[index].first)
-                rebuildPills()
+                if (ruleMode) {
+                    selection.add(remaining[index].first)
+                    rebuildPills()
+                } else {
+                    staged = remaining[index]
+                    valueView.text = remaining[index].second
+                    add.isEnabled = true
+                }
             }
         }
 

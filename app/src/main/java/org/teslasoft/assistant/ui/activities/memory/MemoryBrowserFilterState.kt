@@ -71,16 +71,14 @@ object MemoryBrowserFilterState {
     val importance: MutableSet<String> = mutableSetOf()
 
     /** Roleplay target link filter: "all" | "unlinked" | "linked". */
-    var hasDate = false
+    internal val dates = java.util.concurrent.CopyOnWriteArraySet<MemoryDateFilter>()
     var roleplayTarget: String = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL
 
     var pendingSource = "all"
-    var processingDate = "all"
 
     fun reset() {
         pendingSource = "all"
-        processingDate = "all"
-        hasDate = false
+        dates.clear()
         roleplayTarget = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL
         sort = "newest"
         source = "all"

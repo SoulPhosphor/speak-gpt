@@ -53,6 +53,11 @@ internal class PendingReviewCard(
                 form?.setRecord(next.edited); scheduleCheck()
             }
         }
+        v<View>(R.id.review_more).setOnClickListener { anchor ->
+            if (!busy && !failedWrite && review != null) {
+                activity.pendingMenu(anchor, id, v(R.id.review_save), v(R.id.review_discard), ::barrier)
+            }
+        }
         v<View>(R.id.review_info).setOnClickListener {
             review?.let { MemoryInfoDialog.show(activity,it.original, beforeOpen = { open -> barrier(open) }) }
         }

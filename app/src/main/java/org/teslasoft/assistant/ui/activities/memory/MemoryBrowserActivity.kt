@@ -67,7 +67,16 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     @Volatile private var typeOptions: List<Pair<String, String>> = emptyList()
 
     /** Scope total before search and filters. */
-    @Volatile private var pendingCount: Int = 0
+    private class BrowserRows(
+        rows: List<MemoryRow>,
+        val total: Int,
+        val imported: Int,
+        val deferred: Set<String>,
+        val deferredOnly: Boolean
+    ) : List<MemoryRow> by rows
+
+    private var results = BrowserRows(emptyList(), 0, 0, emptySet(), false)
+    private val hasImports get() = results.imported > 0
 
     private val transfer = TransferDialogs(this) { reload() }
     private val bulk = PendingBulk(this) {
@@ -77,7 +86,6 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         reload()
     }
     private var displayed = emptyList<MemoryRow>()
-    @Volatile private var hasImports = false
     @Volatile private var mode: String = MemoryBrowserViews.MEMORIES
 
     private var presetCompanionId: String? = null
@@ -133,7 +141,8 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     override fun actionLabel(): String = getString(R.string.btn_new_memory)
     override fun onActionClick() {
         if (mode != MemoryBrowserViews.PENDING) return onAddClick()
-        bulk.menu(findViewById(R.id.btn_action), displayed, hasImports) { transfer.choose() }
+        val eligible = if (results.deferredOnly) displayed else displayed.filterNot { it.id in results.deferred }
+        bulk.menu(findViewById(R.id.btn_action), eligible, hasImports) { transfer.choose() }
     }
 
     override fun showFilterBar(): Boolean = false
@@ -143,7 +152,6 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         val intent = Intent(this, MemoryFilterPanelActivity::class.java)
             .putExtra("chatId", chatId)
             .putExtra("pendingFilter",mode == MemoryBrowserViews.PENDING)
-            .putExtra("hasImported",hasImports)
             .putExtra(MemoryFilterPanelActivity.EXTRA_AVAILABLE_TAGS, availableTags.toTypedArray())
             .putExtra(MemoryFilterPanelActivity.EXTRA_AVAILABLE_SCOPES, availableScopes.toTypedArray())
             .putExtra(MemoryFilterPanelActivity.EXTRA_AVAILABLE_TYPES, availableTypes.toTypedArray())
@@ -200,8 +208,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     }
 
     private fun pendingCountLine(): String = when {
-        pendingCount == 1 -> getString(R.string.mem_pending_count_one)
-        else -> getString(R.string.mem_pending_count_many, pendingCount)
+        hasImports -> getString(R.string.pending_breakdown, results.total, results.total - results.imported, results.imported)
+        results.total == 1 -> getString(R.string.mem_pending_count_one)
+        else -> getString(R.string.mem_pending_count_many, results.total)
     }
 
     private fun updateBrowserTools() {
@@ -229,13 +238,12 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         }
         val f = MemoryBrowserFilterState
         val count = listOf(!isScoped() && f.scope.isNotEmpty(),
-            f.hasDate,
             !isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL,
             f.type.isNotEmpty(),
             f.importance.isNotEmpty(), f.tags.isNotEmpty(),
-            if (pending) hasImports && f.pendingSource != "all" else f.source != "all",
-            pending && f.processingDate != "all",
-            mode == MemoryBrowserViews.MEMORIES && f.superseded != "hide").count { it }
+            if (pending) f.pendingSource != "all" else f.source != "all",
+            mode == MemoryBrowserViews.MEMORIES && f.superseded != "hide").count { it } +
+            f.dates.count { pending || it.kind != DateKind.PROCESSED }
         findViewById<android.widget.TextView>(R.id.count_memory_filters).apply {
             text = count.toString()
             visibility = if (count == 0) View.GONE else View.VISIBLE
@@ -281,6 +289,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         mode = if (pickingMemories) MemoryBrowserViews.MEMORIES
             else MemoryBrowserViews.viewFor(MemoryBrowserFilterState.status)
         super.onCreate(savedInstanceState)
+        org.teslasoft.assistant.ui.util.ScreenChrome.apply(this, findViewById(R.id.action_bar), null)
         // The shared scaffold tints solid button backgrounds. Keep only the
         // borderless pressed feedback for this header.
         findViewById<View>(R.id.btn_back).backgroundTintList = null
@@ -365,7 +374,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // can label ids with their live names.
         availableTypes = base.mapNotNull { it.typeId }.toSet()
         typeOptions = store.getMemoryTypes().map { it.typeId to it.name }
-        pendingCount = if (isScoped()) base.count { it.status == "draft" } else store.countDrafts()
+
 
         val f = MemoryBrowserFilterState
         val q = query.trim().lowercase()
@@ -373,13 +382,6 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // Optional titles are browser labels; text search can find them too.
         if (q.isNotEmpty()) list = list.filter { (it.content.lowercase().contains(q) || it.title.lowercase().contains(q)) }
         if (!isScoped() && f.scope.isNotEmpty()) list = list.filter { it.scope in f.scope }
-        if (f.hasDate) {
-            val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
-            list = list.filter { memory ->
-                val current = if (memory.status == "draft") reviews.read(memory.memoryId)?.edited ?: memory else memory
-                current.importantDate != null
-            }
-        }
         if (!isScoped() && f.roleplayTarget != org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL) {
             list = list.filter { org.teslasoft.assistant.preferences.memory.MemoryTargetRules.matchesTargetLinkFilter(it, f.roleplayTarget) }
         }
@@ -398,13 +400,37 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         list = list.filter { MemoryBrowserViews.lists(viewMode, it.status, superseded) }
         val pendingView = viewMode == MemoryBrowserViews.PENDING
         val stamps = if (pendingView) MemoryTransfer.stamps(store) else emptyMap()
+        val deferred = if (pendingView) PendingDeferrals.read(store) else emptySet()
+        val pendingSource = f.pendingSource
+        val drafts = if (pendingView) base.filter { it.status == "draft" } else emptyList()
+        val imported = drafts.count { stamps[it.memoryId]?.imported == true }
+        val ranges = f.dates.groupBy { it.kind }
+        ranges[DateKind.CREATED]?.let { filters ->
+            val zone = java.time.ZoneId.systemDefault()
+            list = list.filter { memory ->
+                val day = runCatching { java.time.Instant.parse(memory.createdAt).atZone(zone).toLocalDate() }.getOrNull()
+                filters.any { it.contains(day) }
+            }
+        }
+        ranges[DateKind.IMPORTANT]?.let { filters ->
+            val reviews = org.teslasoft.assistant.preferences.memory.PendingReviewStorage(store)
+            list = list.filter { memory ->
+                val current = if (memory.status == "draft") reviews.read(memory.memoryId)?.edited ?: memory else memory
+                filters.any { it.includes(current.importantDate) }
+            }
+        }
         if (pendingView) {
-            val imported = base.any { it.status == "draft" && stamps[it.memoryId]?.imported == true }
-            hasImports = imported
-            if (imported && f.pendingSource != "all")
-                list = list.filter { (stamps[it.memoryId]?.imported == true) == (f.pendingSource == "import") }
-            if (f.processingDate != "all")
-                list = list.filter { (stamps[it.memoryId]?.day?.toString() ?: "unknown") == f.processingDate }
+            list = list.filter { memory ->
+                when (pendingSource) {
+                    "deferred" -> memory.memoryId in deferred
+                    "regular" -> stamps[memory.memoryId]?.imported != true
+                    "import" -> stamps[memory.memoryId]?.imported == true
+                    else -> true
+                }
+            }
+            ranges[DateKind.PROCESSED]?.let { filters ->
+                list = list.filter { memory -> filters.any { it.contains(stamps[memory.memoryId]?.day) } }
+            }
         } else if (f.source != "all") {
             val kinds = when (f.source) {
                 "import" -> "'import'"
@@ -421,25 +447,27 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         }
         list = if (pendingView) {
             val byDate = compareBy<MemoryRecord> { stamps[it.memoryId]?.instant }
-            list.sortedWith(if (f.sort == "oldest") compareBy<MemoryRecord> { stamps[it.memoryId]?.instant == null }
-                .then(byDate) else byDate.reversed())
+            val order = if (f.sort == "oldest") compareBy<MemoryRecord> { stamps[it.memoryId]?.instant == null }
+                .then(byDate) else byDate.reversed()
+            list.sortedWith(compareBy<MemoryRecord> { it.memoryId in deferred }.then(order))
         } else if (f.sort == "oldest") list.sortedBy { it.createdAt } else list.sortedByDescending { it.createdAt }
 
         val supersededDates = list.asSequence()
             .filter { it.status == "superseded" }
             .associate { it.memoryId to store.supersededAt(it.memoryId) }
         val format = java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy")
-        return list.map {
+        val rows = list.map {
             val row = rowFor(it, supersededDates[it.memoryId])
             if (!pendingView) row else {
                 val stamp = stamps[it.memoryId]
                 val label = if (stamp?.imported == true) "Pending Imported Memory" else "Pending Memory"
                 val date = stamp?.day?.format(format)
-                val heading = label + (date?.let { day -> " · $day" } ?: "")
+                val heading = (if (it.memoryId in deferred) "Deferred · " else "") + label + (date?.let { day -> " · $day" } ?: "")
                 row.copy(pendingImported = stamp?.imported == true, processingLabel = heading,
                     badge = if (row.pendingCard) row.badge else heading)
             }
         }
+        return BrowserRows(rows, drafts.size, imported, deferred, pendingSource == "deferred")
     }
 
     // Row layout: optional title / tags / full content, with the scope image
@@ -489,7 +517,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             selectable = pickingMemories,
             tagsLine = tagsLine,
             badge = badge,
-            hasAction = !pending,
+            hasAction = !pending || roleplay,
             iconRes = if (preferences?.getUseMemoryTypeImageHints() != false) iconForScope(m.scope, isOnCard(m)) else null,
             pendingActions = pending && roleplay,
             pendingCard = usePendingCard,
@@ -600,7 +628,40 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    internal fun pendingMenu(anchor: View, id: String, approve: View, reject: View, beforeMove: (() -> Unit) -> Unit) {
+        val deferred = id in results.deferred
+        PopupMenu(this, anchor).apply {
+            fun item(label: Int, button: View) {
+                menu.add(label).apply {
+                    isEnabled = button.isEnabled
+                    setOnMenuItemClickListener {
+                        if (button.isEnabled && button.isAttachedToWindow) button.performClick()
+                        true
+                    }
+                }
+            }
+            item(R.string.lore_suggestion_approve, approve)
+            item(R.string.pending_reject, reject)
+            menu.add(if (deferred) R.string.pending_undefer else R.string.pending_defer)
+                .setOnMenuItemClickListener {
+                    if (anchor.isAttachedToWindow) beforeMove {
+                        runOffThread {
+                            PendingDeferrals.set(MemoryStore.getInstance(this@MemoryBrowserActivity), id, !deferred)
+                            runOnUiThread { if (!isDestroyed && !isFinishing) reload() }
+                        }
+                    }
+                    true
+                }
+            show()
+        }
+    }
+
     override fun onAction(row: MemoryRow, anchor: View) {
+        if (row.pendingActions) {
+            val card = anchor.parent as View
+            pendingMenu(anchor, row.id, card.findViewById(R.id.action_accept), card.findViewById(R.id.action_delete)) { it() }
+            return
+        }
         runOffThread {
             val store = MemoryStore.getInstance(this)
             val m = store.getMemory(row.id) ?: return@runOffThread
@@ -765,7 +826,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     // cards (notifyDataSetChanged re-binds from [matchState], keyed by draft id).
     override fun buildListAdapter(rows: List<MemoryRow>): android.widget.ListAdapter {
         displayed = rows
-        if (mode == MemoryBrowserViews.PENDING && !hasImports) MemoryBrowserFilterState.pendingSource = "all"
+        results = rows as? BrowserRows ?: BrowserRows(rows, 0, 0, emptySet(), false)
         memoryListView()?.itemsCanFocus = rows.any { it.pendingCard }
         val liveIds = rows.filter { it.pendingCard }.map { it.id }.toSet()
         val removed = editablePending.keys - liveIds

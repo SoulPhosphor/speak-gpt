@@ -37,4 +37,11 @@
         android:layout_width="0dp"
         android:layout_marginStart="12dp"
         android:layout_weight="1" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/add_filter_choice"
+        style="@style/AppButton.Primary.Inline.Trailing"
+        android:enabled="false"
+        android:visibility="gone"
+        android:text="@string/btn_add" />
 </LinearLayout>
