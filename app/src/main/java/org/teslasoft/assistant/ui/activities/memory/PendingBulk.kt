@@ -34,7 +34,7 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
     private fun dialog() = MaterialAlertDialogBuilder(host,R.style.App_MaterialAlertDialog)
     private fun store() = MemoryStore.getInstance(host)
 
-    fun menu(anchor: View, rows: List<MemoryRow>, hasImports: Boolean) {
+    fun menu(anchor: View, rows: List<MemoryRow>, hasImports: Boolean, onImport: () -> Unit) {
         val popup = PopupMenu(host,anchor)
         fun action(delete: Boolean, imported: Boolean) {
             if (imported && !hasImports) return
@@ -56,6 +56,10 @@ internal class PendingBulk(private val host: MemoryBrowserActivity, private val 
         action(false,true)
         action(true,false)
         action(true,true)
+        popup.menu.add(R.string.memory_browser_import).setOnMenuItemClickListener {
+            onImport()
+            true
+        }
         popup.show()
     }
 

@@ -47,11 +47,9 @@ import org.teslasoft.assistant.ui.adapters.memory.MemoryRowAdapter
  * the single GLOBAL browser over all scopes and types; it can also be opened
  * pre-filtered to a companion / world / campaign / roleplay character (each
  * of those pages passes its id so the list and its "new memory" are confined
- * to that scope). A Companions link sits in the action bar.
+ * to that scope).
  *
- * Filter surface (owner ruling, July 8 2026): the chip row is retired.
- * Instead the search bar carries a three-dots button that opens the "Memory
- * Filters" slide-out ([MemoryFilterPanelActivity]). All filter state lives in
+ * The header filter opens the Memory Filters slide-out ([MemoryFilterPanelActivity]). All filter state lives in
  * [MemoryBrowserFilterState] so the panel edits it directly; the browser
  * reloads on resume and reflects the changes. Sort and Source are single-
  * value, everything else is multi-select. Status defaults to just "active".
@@ -68,9 +66,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     @Volatile private var availableTypes: Set<String> = emptySet()
     @Volatile private var typeOptions: List<Pair<String, String>> = emptyList()
 
-    /** Draft count in the current (global or scoped) view, for the count line
-     *  under the view dropdown (owner design, July 8 2026 evening — hidden
-     *  when nothing is pending). */
+    /** Scope total before search and filters. */
     @Volatile private var pendingCount: Int = 0
 
     private val transfer = TransferDialogs(this) { reload() }
@@ -131,23 +127,15 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
 
     override fun screenTitle(): String = titleOverride ?: getString(R.string.title_memories)
     override fun showSearch(): Boolean = true
-    // Search opens from the magnifying-glass icon on the tools line (owner
-    // design, Nov 3 2026) instead of always showing.
+    override fun contentLayoutRes(): Int = R.layout.activity_memory_browser
     override fun searchCollapsible(): Boolean = true
-    // New memory is the header's + icon, right of the Companions icon
-    // (owner ruling, Nov 3 2026); the floating Add memory button is gone.
     override fun actionIcon(): Int = R.drawable.ic_add
     override fun actionLabel(): String = getString(R.string.btn_new_memory)
     override fun onActionClick() {
         if (mode != MemoryBrowserViews.PENDING) return onAddClick()
-        PopupMenu(this,findViewById(R.id.btn_action)).apply {
-            menu.add("Import Memories").setOnMenuItemClickListener { transfer.choose(); true }
-            show()
-        }
+        bulk.menu(findViewById(R.id.btn_action), displayed, hasImports) { transfer.choose() }
     }
 
-    /** The old chip bar is retired; the slide-out panel is opened via the
-     *  three-dots button beside the search field (owner ruling, July 8 2026). */
     override fun showFilterBar(): Boolean = false
     override fun showFilterButton(): Boolean = true
 
@@ -176,8 +164,8 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             listOf(ScreenView(MemoryBrowserViews.MEMORIES, getString(R.string.mem_mode_memories)))
         } else listOf(
             ScreenView(MemoryBrowserViews.MEMORIES, getString(R.string.mem_mode_memories)),
-            ScreenView(MemoryBrowserViews.PENDING, getString(R.string.mem_mode_pending)),
-            ScreenView(MemoryBrowserViews.ARCHIVED, getString(R.string.mem_status_archived))
+            ScreenView(MemoryBrowserViews.PENDING, getString(R.string.memory_browser_pending)),
+            ScreenView(MemoryBrowserViews.ARCHIVED, getString(R.string.memory_browser_archived))
         )
 
     override fun onModeSelected(mode: String) {
@@ -190,21 +178,17 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         // status={draft} to open this view pre-switched).
         MemoryBrowserFilterState.status.clear()
         MemoryBrowserFilterState.status.add(MemoryBrowserViews.statusFor(mode))
-        updateModeToggle(mode, pendingCountLine())
+        updateModeToggle(mode, null)
         reload()
     }
 
-    // Count line under the toggle: "One Memory Pending" / "N Memories
-    // Pending", hidden when nothing is pending (owner wording).
     override fun onRowsRendered() {
         memoryListView()?.let { list ->
             list.divider = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
             list.dividerHeight = if (mode == MemoryBrowserViews.PENDING)
                 resources.getDimensionPixelSize(R.dimen.pending_memory_separation) else 0
         }
-        updateModeToggle(mode, pendingCountLine())
-        // The filter icon sits after the view dropdown while any filter
-        // narrows the current view (sort order is not a filter).
+        updateModeToggle(mode, null)
         updateBrowserTools()
         returnPosition?.let { (index, top) ->
             returnPosition = null
@@ -215,8 +199,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         }
     }
 
-    private fun pendingCountLine(): String? = when {
-        pendingCount <= 0 -> null
+    private fun pendingCountLine(): String = when {
         pendingCount == 1 -> getString(R.string.mem_pending_count_one)
         else -> getString(R.string.mem_pending_count_many, pendingCount)
     }
@@ -226,12 +209,23 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         findViewById<View>(R.id.btn_icon_legend).visibility = if (pending) View.GONE else View.VISIBLE
         findViewById<android.widget.ImageButton>(R.id.btn_action).apply {
             setImageResource(if (pending) R.drawable.ic_more_vert else R.drawable.ic_add)
-            contentDescription = if (pending) getString(R.string.import_options) else actionLabel()
+            contentDescription = if (pending) getString(R.string.chat_selection_more) else actionLabel()
             tooltipText = contentDescription
         }
-        findViewById<View>(R.id.btn_memory_bulk).apply {
-            visibility = if (pending) View.VISIBLE else View.GONE
-            setOnClickListener { bulk.menu(it,displayed,hasImports) }
+        findViewById<View>(R.id.btn_pending_info).visibility = if (pending) View.VISIBLE else View.GONE
+        val hint = findViewById<android.widget.TextView>(R.id.pending_hint)
+        if (!pending) hint.visibility = View.GONE
+        if (hint.visibility == View.VISIBLE) hint.text = pendingCountLine()
+
+        // Archived keeps its existing tools below the header. Move the same
+        // controls so the search listener and filter badge stay in sync.
+        val tools = findViewById<View>(R.id.browser_tools)
+        val slot = findViewById<android.widget.FrameLayout>(
+            if (mode == MemoryBrowserViews.ARCHIVED) R.id.archive_tools else R.id.header_tools
+        )
+        if (tools.parent !== slot) {
+            (tools.parent as android.view.ViewGroup).removeView(tools)
+            slot.addView(tools)
         }
         val f = MemoryBrowserFilterState
         val count = listOf(!isScoped() && f.scope.isNotEmpty(),
@@ -252,12 +246,21 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         }
     }
 
-    // Companions link (unscoped browser only).
-    override fun secondaryActionIcon(): Int? =
-        if (isScoped()) null else R.drawable.ic_user
+    // Keep the companion navigation available for a future entry point.
+    override fun secondaryActionIcon(): Int? = null
     override fun secondaryActionLabel(): String? = getString(R.string.mem_comp_title)
     override fun onSecondaryActionClick() {
         startActivity(Intent(this, MemoryCompanionsActivity::class.java).putExtra("chatId", chatId))
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            val hint = findViewById<View>(R.id.pending_hint)
+            if (hint.visibility == View.VISIBLE) {
+                if (!isTouchInside(findViewById(R.id.btn_pending_info), event)) hint.visibility = View.GONE
+            }
+        }
+        return super.dispatchTouchEvent(event)
     }
 
     private fun isScoped(): Boolean =
@@ -278,7 +281,18 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         mode = if (pickingMemories) MemoryBrowserViews.MEMORIES
             else MemoryBrowserViews.viewFor(MemoryBrowserFilterState.status)
         super.onCreate(savedInstanceState)
+        // The shared scaffold tints solid button backgrounds. Keep only the
+        // borderless pressed feedback for this header.
+        findViewById<View>(R.id.btn_back).backgroundTintList = null
+        findViewById<View>(R.id.btn_action).backgroundTintList = null
         memorySelection.bind()
+        findViewById<View>(R.id.activity_title).visibility = if (pickingMemories) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btn_pending_info).setOnClickListener {
+            findViewById<android.widget.TextView>(R.id.pending_hint).apply {
+                text = pendingCountLine()
+                visibility = if (visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
         updateModeToggle(mode, null)
         findViewById<android.widget.ImageButton>(R.id.btn_icon_legend).apply {
             visibility = View.VISIBLE
