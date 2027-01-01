@@ -64,13 +64,22 @@ internal fun MemoryFilterPanelActivity.addTagEditor(root: LinearLayout, tags: Li
             view.parent.requestDisallowInterceptTouchEvent(true)
         false
     }
+    val scroll = findViewById<ScrollView>(R.id.scroll)
     fun reveal() {
         if (!hints.isVisible || !query.hasFocus()) return
         hints.post {
-            if (hints.isVisible) hints.requestRectangleOnScreen(Rect(0, -query.height, hints.width, hints.height))
+            if (!hints.isVisible || !editor.isAttachedToWindow) return@post
+            val rowHeight = (44 * resources.displayMetrics.density).toInt()
+            val room = (scroll.height - scroll.paddingBottom - query.height).coerceAtLeast(rowHeight)
+            val desired = minOf(room, minOf(adapter.count, 5) * rowHeight)
+            if (hints.layoutParams.height != desired) {
+                hints.layoutParams = hints.layoutParams.apply { height = desired }
+            }
+            hints.post {
+                if (hints.isVisible) hints.requestRectangleOnScreen(Rect(0, -query.height, hints.width, desired))
+            }
         }
     }
-    val scroll = findViewById<ScrollView>(R.id.scroll)
     val resize = View.OnLayoutChangeListener { _, _, _, _, b, _, _, _, oldB ->
         if (b != oldB && editor.isAttachedToWindow) reveal()
     }
@@ -89,9 +98,6 @@ internal fun MemoryFilterPanelActivity.addTagEditor(root: LinearLayout, tags: Li
         adapter.addAll(matches)
         adapter.notifyDataSetChanged()
         hints.isVisible = matches.isNotEmpty() && query.hasFocus()
-        hints.layoutParams = hints.layoutParams.apply {
-            height = (minOf(matches.size, 5) * 44 * resources.displayMetrics.density).toInt()
-        }
         hints.setSelection(0)
         reveal()
     }
