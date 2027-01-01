@@ -36,6 +36,7 @@ import org.teslasoft.assistant.ui.util.ScreenChrome
  * Model rules keep a private working set until Apply. */
 class MemoryFilterPanelActivity : SettingsPageActivity() {
 
+    private val stagedChoices = Bundle()
     private var dateEditor: DateFilterEditor? = null
 
     private var actionBar: ConstraintLayout? = null
@@ -72,6 +73,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         btnClose = findViewById(R.id.btn_close)
         sectionsContainer = findViewById(R.id.sections)
 
+        savedInstanceState?.getBundle("stagedChoices")?.let { stagedChoices.putAll(it) }
         if (ruleMode) {
             findViewById<TextView>(R.id.activity_title).setText(R.string.rule_filters)
             val state = savedInstanceState ?: intent.extras
@@ -84,18 +86,17 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
         btnClose?.setOnClickListener { finish() }
 
-        findViewById<TextView>(R.id.btn_reset_filters).apply {
-            setOnClickListener {
-                if (ruleMode) {
-                    models.clear()
-                    tags.clear()
-                    status = "all"
-                    sort = "newest"
-                } else MemoryBrowserFilterState.reset()
-                currentFocus?.clearFocus()
-                buildSections()
-                findViewById<View>(R.id.scroll).scrollTo(0, 0)
-            }
+        findViewById<TextView>(R.id.btn_reset_filters).setOnClickListener {
+            if (ruleMode) {
+                models.clear()
+                tags.clear()
+                status = "all"
+                sort = "newest"
+            } else MemoryBrowserFilterState.reset()
+            stagedChoices.clear()
+            currentFocus?.clearFocus()
+            buildSections()
+            findViewById<View>(R.id.scroll).scrollTo(0, 0)
         }
 
         buildSections()
@@ -117,6 +118,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBundle("stagedChoices", Bundle(stagedChoices))
         dateEditor?.save(outState)
         if (ruleMode) outState.putAll(ruleState())
         super.onSaveInstanceState(outState)
@@ -184,7 +186,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             root, getString(R.string.mem_edit_label_scope),
             options = SCOPE_KEYS.map { it to scopeLabel(it) },
             available = availableScopes,
-            selection = MemoryBrowserFilterState.scope
+            selection = MemoryBrowserFilterState.scope,
+            stageKey = "scope"
         )
 
         addDropdownSection(
@@ -204,7 +207,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             // live name) passed in by the browser; nothing is hard-coded.
             options = typeOptions,
             available = availableTypes,
-            selection = MemoryBrowserFilterState.type
+            selection = MemoryBrowserFilterState.type,
+            stageKey = "type"
         )
 
         // Superseded Memories: single-value dropdown directly beneath Type
@@ -228,7 +232,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             root, getString(R.string.mem_filter_importance),
             options = IMPORTANCE_KEYS.map { it to importanceLabel(it) },
             available = IMPORTANCE_KEYS.toSet(),
-            selection = MemoryBrowserFilterState.importance
+            selection = MemoryBrowserFilterState.importance,
+            stageKey = "importance"
         )
 
         // The Status section is REMOVED (owner ruling, July 8 2026 evening):
@@ -278,7 +283,8 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         label: String,
         options: List<Pair<String, String>>,
         available: Set<String>,
-        selection: MutableSet<String>
+        selection: MutableSet<String>,
+        stageKey: String? = null
     ) {
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -292,8 +298,22 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         val valueView = row.findViewById<TextView>(R.id.value)
         valueView.setText(R.string.mem_dropdown_select)
         val add = row.findViewById<MaterialButton>(R.id.add_filter_choice)
+        // Save stable keys only. A restored option may have been removed or
+        // committed elsewhere while this activity was being recreated.
         var staged: Pair<String, String>? = null
-        if (!ruleMode) add.visibility = View.VISIBLE
+        fun stage(choice: Pair<String, String>?) {
+            val key = stageKey ?: return
+            staged = choice
+            if (choice == null) stagedChoices.remove(key)
+            else stagedChoices.putString(key, choice.first)
+            valueView.text = choice?.second ?: getString(R.string.mem_dropdown_select)
+            add.isEnabled = choice != null
+        }
+        if (stageKey != null) {
+            add.visibility = View.VISIBLE
+            val saved = stagedChoices.getString(stageKey)
+            stage(options.firstOrNull { it.first == saved && it.first in available && it.first !in selection })
+        }
 
         val pills = ChipGroup(this).apply {
             chipSpacingHorizontal = dp(6)
@@ -324,9 +344,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         add.setOnClickListener {
             val choice = staged ?: return@setOnClickListener
             selection.add(choice.first)
-            staged = null
-            valueView.setText(R.string.mem_dropdown_select)
-            add.isEnabled = false
+            stage(null)
             rebuildPills()
         }
 
@@ -345,9 +363,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
                     selection.add(remaining[index].first)
                     rebuildPills()
                 } else {
-                    staged = remaining[index]
-                    valueView.text = remaining[index].second
-                    add.isEnabled = true
+                    stage(remaining[index])
                 }
             }
         }

@@ -58,6 +58,41 @@ class MemoryFilterPanelTest {
         }
     }
 
+    @Test fun restoredChoicesStayIndependentAndUncommittedUntilAdded() {
+        val type = MemoryFilterPanelActivity::class.java
+        val intent = intentFor(type)
+            .putExtra(MemoryFilterPanelActivity.EXTRA_AVAILABLE_SCOPES, arrayOf("global"))
+            .putExtra(MemoryFilterPanelActivity.EXTRA_AVAILABLE_TYPES, arrayOf("fact"))
+            .putExtra(MemoryFilterPanelActivity.EXTRA_TYPE_OPTION_IDS, arrayOf("fact"))
+            .putExtra(MemoryFilterPanelActivity.EXTRA_TYPE_OPTION_NAMES, arrayOf("Fact"))
+        val saved = android.os.Bundle().apply {
+            putBundle("stagedChoices", android.os.Bundle().apply {
+                putString("scope", "global")
+                putString("type", "fact")
+                putString("importance", "2")
+            })
+        }
+        val controller = Robolectric.buildActivity(type, intent).create(saved).start().resume().visible()
+        try {
+            controller.recreate()
+            val activity = controller.get()
+            val root = activity.findViewById<android.widget.LinearLayout>(R.id.sections)
+            val buttons = (0 until root.childCount).mapNotNull {
+                root.getChildAt(it).findViewById<View>(R.id.add_filter_choice)
+            }.filter { it.visibility == View.VISIBLE }
+            assertEquals(3, buttons.size)
+            assertTrue(buttons.all { it.isEnabled })
+            assertTrue(state.scope.isEmpty() && state.type.isEmpty() && state.importance.isEmpty())
+            buttons[1].performClick()
+            assertEquals(setOf("fact"), state.type)
+            assertTrue(state.scope.isEmpty() && state.importance.isEmpty())
+            assertFalse(buttons[1].isEnabled)
+            assertTrue(buttons[0].isEnabled && buttons[2].isEnabled)
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test fun tagIndexIsReadOnlyAndMatchesPartialText() {
         val type = MemoryTagsActivity::class.java
         val controller = Robolectric.buildActivity(type, intentFor(type)).setup()
