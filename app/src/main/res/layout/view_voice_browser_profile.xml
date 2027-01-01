@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/model_browser_profile_row"
+    style="@style/Widget.App.ModelPicker.ControlRow">
+
+    <TextView
+        style="@style/Widget.App.Dropdown.CanonicalLabel"
+        android:labelFor="@id/model_browser_profile"
+        android:text="@string/model_browser_api_provider" />
+
+    <TextView
+        android:id="@+id/model_browser_profile"
+        style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
+</LinearLayout>

@@ -68,6 +68,37 @@ class ModelPickerSettingsAndProfileTest {
     }
 
     @Test
+    fun profileChoiceBelongsToTheHeaderOnlyForMultipleProfiles() {
+        val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
+        try {
+            val activity = owner.get()
+            val screen = activity.layoutInflater.inflate(R.layout.fragment_chat_model_picker, null)
+            activity.setContentView(screen)
+            val field = screen.findViewById<TextView>(R.id.model_browser_header_profile)
+            val first = ApiEndpointObject("First", "https://example.org/", "", model = "", id = "one")
+            val second = ApiEndpointObject("Second", "https://example.net/", "", model = "", id = "two")
+            fun picker(profiles: List<ApiEndpointObject>): org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog {
+                val body = activity.layoutInflater.inflate(R.layout.view_model_browser_controls, null)
+                assertNull(body.findViewById<View>(R.id.model_browser_profile_row))
+                return org.teslasoft.assistant.ui.fragments.dialogs.ModelPickerCatalog(
+                    body, profiles, second.id, kotlinx.coroutines.MainScope(), {}, { _, _ -> },
+                    ApiEndpointPreferences.getApiEndpointPreferences(activity), { _, _ -> })
+            }
+            val single = picker(listOf(first))
+            single.bindProfileField(field)
+            assertFalse(single.hasProfileChoice)
+            assertEquals(View.GONE, field.visibility)
+            val multi = picker(listOf(first, second))
+            multi.bindProfileField(field)
+            assertTrue(multi.hasProfileChoice)
+            assertEquals(second.label, field.text.toString())
+            assertTrue(field.hasOnClickListeners())
+        } finally {
+            owner.pause().stop().destroy()
+        }
+    }
+
+    @Test
     fun catalogHoldsServerOrderAndShowsNoticeUntilLastPageArrives() {
         val owner = Robolectric.buildActivity(ModelPickerSettingsActivity::class.java).setup()
         try {

@@ -32,7 +32,6 @@ import java.time.Instant
 /** Owns the scrollable controls and requests for the chat picker's View All tab. */
 internal class ModelPickerCatalog(
     val header: View,
-    private val profileValue: TextView,
     private val profiles: List<ApiEndpointObject>,
     initialProfileId: String,
     private val scope: CoroutineScope,
@@ -99,26 +98,32 @@ internal class ModelPickerCatalog(
         private set
     val loading get() = pageLoading || providerLoading
 
-    init {
-        if (hasProfileChoice) {
-            val bar = profileValue.parent as View
-            val labels = profiles.map(::profileLabel)
-            fun fit() = AppDropdown.sizeToOptions(profileValue, labels) {
-                // Leave room for the back button and the auto-sizing, two-line title.
-                (bar.width - 184 * bar.resources.displayMetrics.density).toInt()
-                    .coerceAtLeast(bar.width / 3)
-            }
-            bar.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
-                if (r - l != oldR - oldL) fit()
-            }
-            fit()
+    private var profileField: TextView? = null
+
+    fun bindProfileField(profileValue: TextView) {
+        if (!hasProfileChoice) return
+        profileField = profileValue
+        profileValue.text = profile?.let(::profileLabel)
+        val bar = profileValue.parent as View
+        val labels = profiles.map(::profileLabel)
+        fun fit() = AppDropdown.sizeToOptions(profileValue, labels) {
+            // Leave room for the back button and the auto-sizing, two-line title.
+            (bar.width - 184 * bar.resources.displayMetrics.density).toInt()
+                .coerceAtLeast(bar.width / 3)
         }
+        bar.addOnLayoutChangeListener { _, l, _, r, _, oldL, _, oldR, _ ->
+            if (r - l != oldR - oldL) fit()
+        }
+        fit()
         profileValue.setOnClickListener {
             AppDropdown.show(profileValue, profiles.map(::profileLabel), profiles.indexOfFirst { it.id == profile?.id }) { index ->
                 profile = profiles[index]
                 restart()
             }
         }
+    }
+
+    init {
         searchScope.setOnClickListener {
             AppDropdown.show(
                 searchScope,
@@ -468,7 +473,7 @@ internal class ModelPickerCatalog(
     }
 
     private fun renderControls() {
-        profileValue.text = profile?.let(::profileLabel)
+        profileField?.text = profile?.let(::profileLabel)
         // Keep the label and divider even when AI Models is the only scope.
         val canSwitchScope = hasInlineProviders || providerDirectory.size > 1
         if (searchScope.isClickable != canSwitchScope) {

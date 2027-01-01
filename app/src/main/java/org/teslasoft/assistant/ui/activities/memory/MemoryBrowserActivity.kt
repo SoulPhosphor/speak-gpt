@@ -179,6 +179,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     override fun onModeSelected(mode: String) {
         if (pickingMemories || this.mode == mode) return
         this.mode = mode
+        returnPosition = null
         displayed = emptyList()
         updateBrowserTools()
         // Keep the shared filter state coherent for the entry points that
@@ -647,7 +648,18 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
                     if (anchor.isAttachedToWindow) beforeMove {
                         runOffThread {
                             PendingDeferrals.set(MemoryStore.getInstance(this@MemoryBrowserActivity), id, !deferred)
-                            runOnUiThread { if (!isDestroyed && !isFinishing) reload() }
+                            runOnUiThread {
+                                if (!isDestroyed && !isFinishing && mode == MemoryBrowserViews.PENDING) {
+                                    memoryListView()?.let { list ->
+                                        // Keep the next card in place when a draft moves to the end.
+                                        val first = list.firstVisiblePosition
+                                        val offset = if (displayed.getOrNull(first)?.id == id) 0
+                                            else (list.getChildAt(0)?.top ?: list.paddingTop) - list.paddingTop
+                                        returnPosition = first to offset
+                                    }
+                                    reload()
+                                }
+                            }
                         }
                     }
                     true

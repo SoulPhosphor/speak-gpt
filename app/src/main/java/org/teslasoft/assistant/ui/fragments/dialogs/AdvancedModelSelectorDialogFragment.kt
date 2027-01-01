@@ -1339,7 +1339,6 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
         }
         catalog = ModelPickerCatalog(
             LayoutInflater.from(context).inflate(R.layout.view_model_browser_controls, list, false),
-            requireView().findViewById<TextView>(R.id.model_browser_profile),
             profiles,
             savedProfileId ?: resolvedEndpointId,
             viewLifecycleOwner.lifecycleScope,
@@ -1356,6 +1355,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 handleModelSelection(typedModel, endpoint.id, RoutingChoice.Saved)
             }
         )
+        catalog?.bindProfileField(requireView().findViewById(R.id.model_browser_header_profile))
         list.setItemsCanFocus(true)
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(view: AbsListView, scrollState: Int) = Unit
@@ -1680,7 +1680,7 @@ class AdvancedModelSelectorDialogFragment : DialogFragment() {
                 text = selectorTitle?.text
                 isVisible = showProfile
             }
-            view?.findViewById<View>(R.id.model_browser_profile)?.isVisible = showProfile
+            view?.findViewById<View>(R.id.model_browser_header_profile)?.isVisible = showProfile
             btnFavorites?.isChecked = pickerTab == PickerTab.FAVORITES
             btnRecent?.isChecked = pickerTab == PickerTab.RECENT
             btnViewAll?.isChecked = allMode

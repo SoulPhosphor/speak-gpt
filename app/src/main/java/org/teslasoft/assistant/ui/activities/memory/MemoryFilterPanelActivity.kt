@@ -221,7 +221,7 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         )
 
         // Memory Importance: multi-select over the signed scale (owner ruling,
-        // Aug 15 2026). Same canonical multi-dropdown as Scope/Type/Tags. Every
+        // Aug 15 2026). Same canonical multi-dropdown as Scope and Type. Every
         // value is always available; the section is shown regardless of the
         // master toggle so the user can browse or audit ratings directly.
         addMultiDropdownSection(

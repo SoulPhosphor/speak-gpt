@@ -134,7 +134,11 @@ class VoiceModelPickerActivity : TtsPickerActivity() {
         ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, list)
 
         catalogHeader = layoutInflater.inflate(R.layout.view_model_browser_controls, list, false)
-        profileRow = catalogHeader.findViewById(R.id.model_browser_profile_row)
+        // Voice keeps its selector in the scrolling list. Only the AI picker
+        // uses the trailing action-bar field.
+        val controls = catalogHeader as android.view.ViewGroup
+        profileRow = layoutInflater.inflate(R.layout.view_voice_browser_profile, controls, false)
+        controls.addView(profileRow, 0)
         profileValue = catalogHeader.findViewById(R.id.model_browser_profile)
         // Speech catalogs carry no provider directory, dates or prices to filter or sort by.
         listOf(R.id.model_browser_search_scope, R.id.model_browser_search_divider, R.id.model_browser_filters,

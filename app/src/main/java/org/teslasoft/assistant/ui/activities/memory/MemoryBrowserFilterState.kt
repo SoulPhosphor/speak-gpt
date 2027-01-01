@@ -70,8 +70,9 @@ object MemoryBrowserFilterState {
      *  rating independently of whether ratings currently affect ranking. */
     val importance: MutableSet<String> = mutableSetOf()
 
-    /** Roleplay target link filter: "all" | "unlinked" | "linked". */
     internal val dates = java.util.concurrent.CopyOnWriteArraySet<MemoryDateFilter>()
+
+    /** Roleplay target link filter: "all" | "unlinked" | "linked". */
     var roleplayTarget: String = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.FILTER_ALL
 
     var pendingSource = "all"

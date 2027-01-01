@@ -10,7 +10,7 @@
             android:src="@drawable/ic_filter_tag" android:contentDescription="@string/mem_filter_tags" />
     </LinearLayout>
     <ListView android:id="@+id/tag_suggestions" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:visibility="gone" android:divider="@null"
+        android:layout_height="44dp" android:visibility="gone" android:divider="@null"
         android:background="@drawable/bg_dropdown_closed" />
     <com.google.android.material.chip.ChipGroup android:id="@+id/tag_chips"
         android:layout_width="match_parent" android:layout_height="wrap_content" />
