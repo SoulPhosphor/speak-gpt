@@ -183,6 +183,7 @@ internal class PendingReviewForm(
         refreshControls()
         tagEntry.refreshAddEnabled()
     }
+    fun validateImportantDate(): Boolean = dateFields.validate()
     private fun update(value: MemoryRecord) { record = value; changed(value) }
     private fun signed(i: Int) = if (i > 0) "+$i" else i.toString()
     private fun clearStagedTarget() {

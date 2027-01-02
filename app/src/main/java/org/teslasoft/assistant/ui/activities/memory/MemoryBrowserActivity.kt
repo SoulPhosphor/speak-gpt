@@ -692,9 +692,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         id: String,
         approve: View,
         reject: View,
-        beforeMove: (() -> Unit) -> Unit,
         canReset: Boolean = false,
-        onReset: (() -> Unit)? = null
+        onReset: (() -> Unit)? = null,
+        beforeMove: (() -> Unit) -> Unit
     ) {
         val deferred = id in results.deferred
         PopupMenu(this, anchor).apply {

@@ -48,8 +48,8 @@ internal class PendingReviewCard(
         v<View>(R.id.review_more).setOnClickListener { anchor ->
             if (!busy && !failedWrite && review != null) {
                 val canReset = review?.let { it.edited != it.original } == true
-                activity.pendingMenu(anchor, id, v(R.id.review_save), v(R.id.review_discard), ::barrier,
-                    canReset = canReset, onReset = ::showResetConfirm)
+                activity.pendingMenu(anchor, id, v(R.id.review_save), v(R.id.review_discard),
+                    canReset = canReset, onReset = ::showResetConfirm, beforeMove = ::barrier)
             }
         }
         v<View>(R.id.review_info).setOnClickListener {
@@ -71,6 +71,10 @@ internal class PendingReviewCard(
             }
         }
         v<View>(R.id.review_save).setOnClickListener {
+            if (form?.validateImportantDate() == false) {
+                Toast.makeText(activity, R.string.md_invalid, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             if (form?.isTargetChoiceMissing == true) {
                 Toast.makeText(activity, R.string.mem_roleplay_target_required, Toast.LENGTH_LONG).show()
                 return@setOnClickListener

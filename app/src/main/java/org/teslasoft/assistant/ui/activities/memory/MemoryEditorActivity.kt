@@ -107,6 +107,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
     private var stagedTargetKey: String? = null
     private var stagedTargetUnlinked = false
     private var tagEntry: MemoryTagEntry? = null
+    private var restoredTags: ArrayList<String>? = null
     private var existingTags: List<String> = emptyList()
     private var btnSave: MaterialButton? = null
     private var btnAccept: MaterialButton? = null
@@ -161,6 +162,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
     companion object {
         private const val STATE_MEMORY_ID = "memoryId"
         private const val STATE_CONTENT_EXPANDED = "contentExpanded"
+        private const val STATE_TAGS = "tags"
         // No Type plus the starter Types, in STARTER_TYPES order. Lore is not a
         // Type (§5.1) and is deliberately absent. The keys map to type_ids at
         // save time.
@@ -174,6 +176,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_memory_editor)
         restoredDate = savedInstanceState?.getBundle("dateFields")
+        restoredTags = savedInstanceState?.getStringArrayList(STATE_TAGS)
 
         chatId = intent.extras?.getString("chatId", "") ?: ""
         val openedMemoryId = intent.extras?.getString("memoryId")?.takeIf { it.isNotEmpty() }
@@ -240,7 +243,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
         fieldContent?.doAfterTextChanged { refreshTokenMeter() }
         fieldContentExpanded?.doAfterTextChanged { refreshTokenMeter() }
-        tagEntry = MemoryTagEntry(findViewById(R.id.tag_entry_section), emptyList(), emptyList()) {
+        tagEntry = MemoryTagEntry(findViewById(R.id.tag_entry_section), emptyList(), restoredTags.orEmpty()) {
             refreshTokenMeter()
         }
 
@@ -302,11 +305,17 @@ class MemoryEditorActivity : SettingsPageActivity() {
                     org.teslasoft.assistant.preferences.memory.MemoryDate.decode(restoredDate?.getString("value"))
                 dateFields = MemoryDateFields(findViewById(R.id.md_root), date, supportFragmentManager, "editorDate")
                 tagEntry?.setAvailableTags(existingTags)
+                val initialTags = restoredTags
+                if (initialTags != null) {
+                    tagEntry?.setTags(initialTags)
+                    restoredTags = null
+                } else if (record != null) {
+                    tagEntry?.setTags(MemoryTagEntry.parseJson(record.tagsJson))
+                }
                 if (record != null) {
                     fieldTitle?.setText(record.title)
                     fieldVibe?.setText(record.vibe)
                     fieldContent?.setText(record.content)
-                    tagEntry?.setTags(MemoryTagEntry.parseJson(record.tagsJson))
                     // Type is the user-owned type_id itself (source of truth),
                     // preserved verbatim — a custom Type survives an edit
                     // untouched (item 2). It changes only if the user picks a
@@ -777,6 +786,11 @@ class MemoryEditorActivity : SettingsPageActivity() {
             Toast.makeText(this, R.string.mem_edit_required, Toast.LENGTH_SHORT).show()
             return
         }
+        if (dateFields?.validate() == false) {
+            btnHeaderSave?.let { SaveIconFlash.flashError(it) }
+            Toast.makeText(this, R.string.md_invalid, Toast.LENGTH_SHORT).show()
+            return
+        }
         // The user-owned Type id is the source of truth and is saved verbatim
         // (a custom Type survives an edit — item 2).
         val typeId = currentTypeId
@@ -935,6 +949,11 @@ class MemoryEditorActivity : SettingsPageActivity() {
             Bundle().apply { putString("value", fields.value?.encode()) }
         } ?: restoredDate
         outState.putBundle("dateFields", state)
+        if (ready) {
+            outState.putStringArrayList(STATE_TAGS, ArrayList(tagEntry?.tags().orEmpty()))
+        } else if (restoredTags != null) {
+            outState.putStringArrayList(STATE_TAGS, restoredTags)
+        }
         super.onSaveInstanceState(outState)
         memoryId?.let { outState.putString(STATE_MEMORY_ID, it) }
         outState.putBoolean(STATE_CONTENT_EXPANDED, expanded)

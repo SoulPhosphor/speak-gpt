@@ -52,12 +52,18 @@ class PendingReviewLayoutTest {
             assertEquals(memory().content,root.findViewById<EditText>(R.id.review_body).text.toString())
             assertEquals(5,root.findViewById<EditText>(R.id.review_vibe).maxLines)
             assertEquals(1,root.findViewById<TextView>(R.id.pending_heading).maxLines)
-            assertTrue(root.findViewById<View>(R.id.review_body).top < root.findViewById<View>(R.id.review_title).top)
-            assertTrue(root.findViewById<View>(R.id.review_title).top < root.findViewById<View>(R.id.review_scope).top)
-            assertTrue(root.findViewById<View>(R.id.review_scope).top < root.findViewById<View>(R.id.review_importance_row).top)
-            assertTrue(root.findViewById<View>(R.id.review_importance_row).top < root.findViewById<View>(R.id.review_vibe).top)
-            assertTrue(root.findViewById<View>(R.id.review_vibe).top < root.findViewById<View>(R.id.md_root).top)
-            assertTrue(root.findViewById<View>(R.id.md_root).top < root.findViewById<View>(R.id.tag_entry_section).top)
+            val fields=root.findViewById<ViewGroup>(R.id.review_fields)
+            fun topIn(view: View): Int {
+                val rect=android.graphics.Rect(0,0,view.width,view.height)
+                fields.offsetDescendantRectToMyCoords(view,rect)
+                return rect.top
+            }
+            assertTrue(topIn(root.findViewById(R.id.review_body)) < topIn(root.findViewById(R.id.review_title)))
+            assertTrue(topIn(root.findViewById(R.id.review_title)) < topIn(root.findViewById(R.id.review_scope)))
+            assertTrue(topIn(root.findViewById(R.id.review_scope)) < topIn(root.findViewById(R.id.review_importance_row)))
+            assertTrue(topIn(root.findViewById(R.id.review_importance_row)) < topIn(root.findViewById(R.id.review_vibe)))
+            assertTrue(topIn(root.findViewById(R.id.review_vibe)) < topIn(root.findViewById(R.id.md_root)))
+            assertTrue(topIn(root.findViewById(R.id.md_root)) < topIn(root.findViewById(R.id.tag_entry_section)))
             assertEquals(View.VISIBLE,root.findViewById<View>(R.id.review_expand_body).visibility)
             val container=root as ViewGroup
             assertTrue(container.indexOfChild(root.findViewById(R.id.review_parent_actions)) < container.indexOfChild(root.findViewById(R.id.review_members)))

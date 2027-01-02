@@ -116,6 +116,10 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
 
     private fun done() {
         if(!ready)return
+        if (form?.validateImportantDate() == false) {
+            Toast.makeText(this, R.string.md_invalid, Toast.LENGTH_SHORT).show()
+            return
+        }
         if (form?.isTargetChoiceMissing == true) {
             Toast.makeText(this, R.string.mem_roleplay_target_required, Toast.LENGTH_LONG).show()
             return

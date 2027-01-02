@@ -46,6 +46,23 @@ internal class MemoryDateFields(
     private val format = DateTimeFormatter.ofPattern("M/d/uuuu", Locale.US).withResolverStyle(ResolverStyle.STRICT)
     private var binding = false
 
+    val isInputValid: Boolean
+        get() {
+            val raw = input.text.toString()
+            return raw.isBlank() || parse(raw) != null
+        }
+
+    fun validate(): Boolean {
+        val valid = isInputValid
+        if (valid) {
+            error.isVisible = false
+        } else {
+            error.setText(R.string.md_invalid)
+            error.isVisible = true
+        }
+        return valid
+    }
+
     init {
         root.isSaveFromParentEnabled = false
         bindCalendar()
@@ -64,12 +81,12 @@ internal class MemoryDateFields(
             }
         }
         input.setOnFocusChangeListener { _, hasFocus ->
-            if (!hasFocus && input.text.isNotBlank() && parse(input.text.toString()) == null) {
-                error.setText(R.string.md_invalid)
-                error.isVisible = true
-            }
+            if (!hasFocus) validate()
         }
-        root.findViewById<View>(R.id.md_clear).setOnClickListener { change(null) }
+        root.findViewById<View>(R.id.md_clear).setOnClickListener {
+            error.isVisible = false
+            if (value == null) bind(updateInput = true) else change(null)
+        }
         frequency.setOnClickListener {
             AppDropdown.show(frequency, repeats, value?.repeat?.ordinal ?: 0) {
                 change(value?.repeating(RepeatDate.values()[it]))
@@ -88,7 +105,7 @@ internal class MemoryDateFields(
     }
 
     fun setValue(next: MemoryDate?) {
-        if (value == next) return
+        if (value == next && isInputValid) return
         value = next
         error.isVisible = false
         bind(updateInput = true)
