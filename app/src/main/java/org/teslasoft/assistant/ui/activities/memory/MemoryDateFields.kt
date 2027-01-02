@@ -46,6 +46,9 @@ internal class MemoryDateFields(
     private val format = DateTimeFormatter.ofPattern("M/d/uuuu", Locale.US).withResolverStyle(ResolverStyle.STRICT)
     private var binding = false
 
+    val rawInput: String
+        get() = input.text.toString()
+
     val isInputValid: Boolean
         get() {
             val raw = input.text.toString()
@@ -61,6 +64,15 @@ internal class MemoryDateFields(
             error.isVisible = true
         }
         return valid
+    }
+
+    fun restoreRawInput(raw: String?) {
+        if (raw == null) return
+        binding = true
+        input.setText(raw)
+        input.setSelection(raw.length)
+        binding = false
+        validate()
     }
 
     init {

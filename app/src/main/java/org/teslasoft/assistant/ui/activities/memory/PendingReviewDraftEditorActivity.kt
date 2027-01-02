@@ -19,11 +19,13 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
     private var latest:org.teslasoft.assistant.preferences.memory.MemoryRecord?=null
     private var expandedBodySource: android.widget.EditText? = null
     private var syncingExpandedBody = false
+    private var restoredDateInput: String? = null
     private val pendingId get()=intent.getStringExtra("pendingId").orEmpty()
     private val memberId get()=intent.getStringExtra("memberId").orEmpty()
     private fun repo()=PendingReviewStorage(MemoryStore.getInstance(this))
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
+        restoredDateInput = savedInstanceState?.getString("rawDateInput")
         ThemeManager.getThemeManager().applyPalette(this)
         setContentView(R.layout.activity_pending_review_draft_editor)
         val header=findViewById<View>(R.id.action_bar);val back=findViewById<View>(R.id.btn_back)
@@ -72,10 +74,17 @@ class PendingReviewDraftEditorActivity : SettingsPageActivity() {
                             } }
                         }
                     }
+                    form?.restoreImportantDateInput(restoredDateInput)
+                    restoredDateInput = null
                     ready=true
                 }
             } catch (_:Exception) { runOnUiThread { PendingReviewApproval.failure(this,::finish) } }
         }
+    }
+    override fun onSaveInstanceState(outState: Bundle) {
+        val raw = if (ready) form?.rawImportantDateInput() else restoredDateInput
+        if (raw != null) outState.putString("rawDateInput", raw)
+        super.onSaveInstanceState(outState)
     }
     private fun isBodyExpanded(): Boolean =
         findViewById<View>(R.id.panel_pending_expanded).visibility == View.VISIBLE

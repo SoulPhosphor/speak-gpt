@@ -303,7 +303,10 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 existing = record
                 val date = if (restoredDate == null) record?.importantDate else
                     org.teslasoft.assistant.preferences.memory.MemoryDate.decode(restoredDate?.getString("value"))
-                dateFields = MemoryDateFields(findViewById(R.id.md_root), date, supportFragmentManager, "editorDate")
+                dateFields = MemoryDateFields(findViewById(R.id.md_root), date, supportFragmentManager, "editorDate").also { fields ->
+                    fields.restoreRawInput(restoredDate?.getString("rawInput"))
+                    restoredDate = null
+                }
                 tagEntry?.setAvailableTags(existingTags)
                 val initialTags = restoredTags
                 if (initialTags != null) {
@@ -946,7 +949,10 @@ class MemoryEditorActivity : SettingsPageActivity() {
             }
         }
         val state = dateFields?.let { fields ->
-            Bundle().apply { putString("value", fields.value?.encode()) }
+            Bundle().apply {
+                putString("value", fields.value?.encode())
+                putString("rawInput", fields.rawInput)
+            }
         } ?: restoredDate
         outState.putBundle("dateFields", state)
         if (ready) {
