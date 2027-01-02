@@ -135,7 +135,9 @@ internal class MemoryDateFields(
             picker.addOnPositiveButtonClickListener { millis ->
                 val day = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
                 error.isVisible = false
-                change(value?.copy(date = day) ?: MemoryDate(day), refresh = true, updateInput = true)
+                val next = value?.copy(date = day) ?: MemoryDate(day)
+                if (next == value) bind(updateInput = true)
+                else change(next, refresh = true, updateInput = true)
             }
         }
         @Suppress("UNCHECKED_CAST")

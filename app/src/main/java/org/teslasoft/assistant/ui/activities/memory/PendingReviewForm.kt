@@ -161,13 +161,15 @@ internal class PendingReviewForm(
         update(record.copy(importantDate = date))
     }
 
-    fun setRecord(value: MemoryRecord) {
+    fun setRecord(value: MemoryRecord, preserveInvalidDate: Boolean = false) {
         record = value
         roleplayUnlinked = MemoryTargetRules.isUnlinkedRoleplay(value)
         clearStagedTarget()
+        val invalidDate = if (preserveInvalidDate && !dateFields.isInputValid) dateFields.rawInput else null
         binding = true
         title.setText(value.title); body.setText(value.content); vibe.setText(value.vibe)
         dateFields.setValue(value.importantDate)
+        if (invalidDate != null) dateFields.restoreRawInput(invalidDate)
         tagEntry.setTags(MemoryTagEntry.parseJson(value.tagsJson))
         binding = false; refreshControls()
     }
@@ -184,6 +186,7 @@ internal class PendingReviewForm(
         tagEntry.refreshAddEnabled()
     }
     fun validateImportantDate(): Boolean = dateFields.validate()
+    fun isImportantDateInputValid(): Boolean = dateFields.isInputValid
     fun rawImportantDateInput(): String = dateFields.rawInput
     fun restoreImportantDateInput(raw: String?) = dateFields.restoreRawInput(raw)
     private fun update(value: MemoryRecord) { record = value; changed(value) }

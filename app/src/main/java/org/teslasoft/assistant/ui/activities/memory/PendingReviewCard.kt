@@ -109,6 +109,11 @@ internal class PendingReviewCard(
         refresh()
     }
     fun dispose() { dead=true; generation++; handler.removeCallbacks(checkLater) }
+    internal fun saveRawDateInto(bundle: android.os.Bundle) {
+        val current = form ?: return
+        if (!current.isImportantDateInputValid()) bundle.putString(id, current.rawImportantDateInput())
+        else bundle.remove(id)
+    }
     fun refresh() {
         if (dead || busy || failedWrite) return
         val currentGeneration=++generation
@@ -123,13 +128,16 @@ internal class PendingReviewCard(
                     review=saved
                     val fields=v<View>(R.id.review_fields)
                     val importance=Preferences.getPreferences(activity,chatId).getUseImportanceRatings()
-                    if (form == null) form=PendingReviewForm(fields,saved.edited,options,importance,
-                        activity.supportFragmentManager, "pendingDate_$id",
-                        onExpandBody = { source -> activity.openExpandedPendingBody(source) }) { edited ->
-                        val old=review ?: return@PendingReviewForm
-                        update(old.copy(edited=edited)) { it.copy(edited=edited) }
-                        scheduleCheck()
-                    } else { form?.setOptions(options);form?.setRecord(saved.edited); form?.setImportanceVisible(importance) }
+                    if (form == null) {
+                        form=PendingReviewForm(fields,saved.edited,options,importance,
+                            activity.supportFragmentManager, "pendingDate_$id",
+                            onExpandBody = { source -> activity.openExpandedPendingBody(source) }) { edited ->
+                            val old=review ?: return@PendingReviewForm
+                            update(old.copy(edited=edited)) { it.copy(edited=edited) }
+                            scheduleCheck()
+                        }
+                        activity.consumePendingRawDate(id)?.let { form?.restoreImportantDateInput(it) }
+                    } else { form?.setOptions(options);form?.setRecord(saved.edited, preserveInvalidDate = true); form?.setImportanceVisible(importance) }
                     v<LinearLayout>(R.id.review_members).removeAllViews()
                     enable(view,true); form?.refreshButtonStates(); renderSection(); checkMatches()
                 }
@@ -196,6 +204,7 @@ internal class PendingReviewCard(
         confirm(R.string.pending_review_restore_title,R.string.pending_review_restore_message,R.string.action_restore) {
             val current = review ?: return@confirm
             val next = current.copy(edited = current.original)
+            activity.clearPendingRawDate(id)
             update(next) { it.copy(edited = it.original) }
             form?.setRecord(next.edited); scheduleCheck()
         }

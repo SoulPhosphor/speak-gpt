@@ -119,6 +119,14 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     private var returnPosition: Pair<Int, Int>? = null
     private var currentAdapter: MemoryRowAdapter? = null
     private val editablePending = LinkedHashMap<String, PendingReviewCard>()
+    private val pendingRawDates = android.os.Bundle()
+    internal fun consumePendingRawDate(id: String): String? {
+        if (!pendingRawDates.containsKey(id)) return null
+        val raw = pendingRawDates.getString(id)
+        pendingRawDates.remove(id)
+        return raw
+    }
+    internal fun clearPendingRawDate(id: String) { pendingRawDates.remove(id) }
     private var expandedBodySource: android.widget.EditText? = null
     private var syncingExpandedBody = false
     private val expandedBackCallback = object : androidx.activity.OnBackPressedCallback(false) {
@@ -320,6 +328,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             presetCampaignId != null || presetRoleplayCharacterId != null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        savedInstanceState?.getBundle("pendingRawDates")?.let { pendingRawDates.putAll(it) }
         memorySelection = MemorySelectionController(this, savedInstanceState) {
             currentAdapter?.setSelectedMemoryIds(memorySelection.ids())
         }
@@ -684,6 +693,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
         memorySelection.save(outState)
+        val rawDates = android.os.Bundle().apply { putAll(pendingRawDates) }
+        editablePending.values.forEach { it.saveRawDateInto(rawDates) }
+        if (!rawDates.isEmpty) outState.putBundle("pendingRawDates", rawDates)
         super.onSaveInstanceState(outState)
     }
 
