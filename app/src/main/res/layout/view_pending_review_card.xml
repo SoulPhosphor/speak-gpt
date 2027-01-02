@@ -1,7 +1,6 @@
 <org.teslasoft.assistant.ui.widgets.PendingReviewSwipeLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Card">
     <LinearLayout style="@style/Widget.App.PendingReview.Row">
-        <TextView android:id="@+id/pending_heading" style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_title" />
-        <ImageButton android:id="@+id/review_restore_parent" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_history" android:contentDescription="@string/pending_review_restore" />
+        <TextView android:id="@+id/pending_heading" style="@style/Widget.App.PendingReview.Heading.SingleLine" android:text="@string/pending_review_title" />
         <ImageButton android:id="@+id/review_info" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_info" android:contentDescription="@string/mem_info_action" />
         <ImageButton android:id="@+id/review_more" style="@style/Widget.App.PendingReview.Icon" android:src="@drawable/ic_more_vert" android:contentDescription="@string/memory_row_actions" />
     </LinearLayout>

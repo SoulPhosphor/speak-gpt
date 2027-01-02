@@ -165,4 +165,8 @@
     <attr name="appChatSearchMatchColor" format="color" />
     <!-- Behind the found word the Search bar's counter points at. -->
     <attr name="appChatSearchCurrentMatchColor" format="color" />
+    <!-- Pending memory card checkmark, border wash, and text while swiping right to accept. -->
+    <attr name="appPendingSwipeAcceptColor" format="color" />
+    <!-- Pending memory card X icon, border wash, and text while swiping left to reject. -->
+    <attr name="appPendingSwipeRejectColor" format="color" />
 </resources>

@@ -29,21 +29,42 @@ class PendingReviewLayoutTest {
         emptyList(),emptyList(),emptyList(),typeId="custom",title="Title",vibe="Vibe")
     @Test fun completeFormActionsAndPillInflateInBothThemesAtLargeText() {
         for(night in listOf(Configuration.UI_MODE_NIGHT_NO,Configuration.UI_MODE_NIGHT_YES)) {
-            val activity=Robolectric.buildActivity(Activity::class.java).setup().get()
+            val activity=Robolectric.buildActivity(androidx.fragment.app.FragmentActivity::class.java).setup().get()
             val config=Configuration(activity.resources.configuration).apply { uiMode=night;fontScale=1.6f }
             val context=android.view.ContextThemeWrapper(activity.createConfigurationContext(config),R.style.UI_Material)
             context.theme.applyStyle(R.style.ThemeOverlay_Phosphor_Violet,true)
             val root=LayoutInflater.from(context).inflate(R.layout.view_pending_review_card,FrameLayout(context),false)
             val options=ReviewFormOptions(listOf(MemoryTypeRecord("custom","A Long Custom Type","")),emptyMap())
             var edited=memory()
-            val form=PendingReviewForm(root.findViewById(R.id.review_fields),edited,options,true) { edited=it }
+            val form=PendingReviewForm(
+                root.findViewById(R.id.review_fields),
+                edited,
+                options,
+                true,
+                activity.supportFragmentManager,
+                "testDate",
+                onExpandBody = {}
+            ) { edited=it }
             root.measure(View.MeasureSpec.makeMeasureSpec(390,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED))
             root.layout(0,0,390,root.measuredHeight)
             assertEquals("A Long Custom Type",root.findViewById<TextView>(R.id.review_type).text.toString())
             assertTrue(root.findViewById<View>(R.id.review_scope).width>0)
             assertEquals(memory().content,root.findViewById<EditText>(R.id.review_body).text.toString())
             assertEquals(5,root.findViewById<EditText>(R.id.review_vibe).maxLines)
-            assertTrue(root.findViewById<View>(R.id.review_title).top > root.findViewById<View>(R.id.review_fields).top)
+            assertEquals(1,root.findViewById<TextView>(R.id.pending_heading).maxLines)
+            val fields=root.findViewById<ViewGroup>(R.id.review_fields)
+            fun topIn(view: View): Int {
+                val rect=android.graphics.Rect(0,0,view.width,view.height)
+                fields.offsetDescendantRectToMyCoords(view,rect)
+                return rect.top
+            }
+            assertTrue(topIn(root.findViewById(R.id.review_body)) < topIn(root.findViewById(R.id.review_title)))
+            assertTrue(topIn(root.findViewById(R.id.review_title)) < topIn(root.findViewById(R.id.review_scope)))
+            assertTrue(topIn(root.findViewById(R.id.review_scope)) < topIn(root.findViewById(R.id.review_importance_row)))
+            assertTrue(topIn(root.findViewById(R.id.review_importance_row)) < topIn(root.findViewById(R.id.review_vibe)))
+            assertTrue(topIn(root.findViewById(R.id.review_vibe)) < topIn(root.findViewById(R.id.md_root)))
+            assertTrue(topIn(root.findViewById(R.id.md_root)) < topIn(root.findViewById(R.id.tag_entry_section)))
+            assertEquals(View.VISIBLE,root.findViewById<View>(R.id.review_expand_body).visibility)
             val container=root as ViewGroup
             assertTrue(container.indexOfChild(root.findViewById(R.id.review_parent_actions)) < container.indexOfChild(root.findViewById(R.id.review_members)))
             root.findViewById<EditText>(R.id.review_title).setText("Inline edit")

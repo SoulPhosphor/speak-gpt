@@ -67,7 +67,7 @@ class PendingReviewUiInstrumentedTest {
             }
             waitForDate()
             scenario.onActivity {
-                assertEquals("Jan 31, 2027", it.findViewById<TextView>(R.id.md_pick).text.toString())
+                assertEquals("1/31/2027", it.findViewById<EditText>(R.id.md_input).text.toString())
                 it.findViewById<EditText>(R.id.md_before).setText("5")
                 it.findViewById<View>(R.id.md_enabled).performClick()
             }

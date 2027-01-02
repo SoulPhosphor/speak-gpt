@@ -1,0 +1,42 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tag_entry_section"
+    style="@style/Widget.App.PendingReview.Stack"
+    android:layout_marginTop="12dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/Widget.App.Dropdown.CanonicalLabel"
+            android:layout_marginEnd="8dp"
+            android:labelFor="@+id/tag_query"
+            android:text="@string/pending_review_tags" />
+        <EditText
+            android:id="@+id/tag_query"
+            style="@style/Widget.App.Filter.Input"
+            android:hint="@string/pending_review_add_tag"
+            android:imeOptions="actionDone"
+            android:inputType="textCapWords" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/add_tag"
+            style="@style/AppButton.Primary.Inline.Trailing"
+            android:enabled="false"
+            android:text="@string/btn_add" />
+        <ImageButton
+            android:id="@+id/browse_tags"
+            style="@style/Widget.App.Filter.Icon"
+            android:contentDescription="@string/mem_filter_tags"
+            android:src="@drawable/ic_filter_tag" />
+    </LinearLayout>
+    <ListView
+        android:id="@+id/tag_suggestions"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_dropdown_closed"
+        android:divider="@null"
+        android:visibility="gone" />
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/tag_chips"
+        style="@style/Widget.App.Chip.Group" />
+</LinearLayout>

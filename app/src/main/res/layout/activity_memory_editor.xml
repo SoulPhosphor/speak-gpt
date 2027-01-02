@@ -139,32 +139,26 @@
 
                     <TextView
                         android:id="@+id/text_targets_heading"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="?attr/appTitleTextColor"
-                        android:textSize="15sp" />
+                        style="@style/Widget.App.Dropdown.CanonicalLabel" />
 
                     <TextView
                         android:id="@+id/dropdown_targets"
+                        style="@style/Widget.App.Dropdown.CanonicalValue"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:background="@drawable/bg_dropdown_box"
-                        android:drawableEnd="@drawable/ic_arrow_drop_down"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:padding="10dp"
-                        android:text="@string/mem_dropdown_select"
-                        android:textColor="?attr/appTitleTextColor"
-                        android:textSize="15sp" />
+                        android:text="@string/mem_dropdown_select" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_add_target"
+                        style="@style/AppButton.Primary.Inline.Trailing"
+                        android:enabled="false"
+                        android:text="@string/btn_add" />
                 </LinearLayout>
 
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chips_targets"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp" />
+                    style="@style/Widget.App.Chip.Group" />
             </LinearLayout>
 
             <include layout="@layout/view_companion_sharing" />
@@ -306,20 +300,7 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                style="?attr/textInputOutlinedDenseStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:hint="@string/mem_edit_hint_tags">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/field_mem_tags"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:singleLine="true" />
-            </com.google.android.material.textfield.TextInputLayout>
+            <include layout="@layout/view_memory_tags_entry" />
 
             <include layout="@layout/view_memory_date" />
 

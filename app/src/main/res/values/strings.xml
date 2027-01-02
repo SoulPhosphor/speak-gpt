@@ -2405,7 +2405,7 @@
     <string name="mem_filter_tags">Tags</string>
     <!-- Memory Importance filter (owner ruling, Aug 15 2026): multi-select over
          the signed scale so the user can browse or audit memories by rating. -->
-    <string name="mem_filter_importance">Memory Importance</string>
+    <string name="mem_filter_importance">Importance</string>
     <!-- Superseded Memories filter (owner ruling, Aug 3 2026). Hide is the
          default: normal browsing without old versions. Include mixes active,
          archived, and superseded together; Only browses just superseded. -->
@@ -3032,7 +3032,7 @@
     <string name="memory_delete_confirm_msg">“%1$s” will be permanently removed. This cannot be undone.</string>
     <!-- Data control (owner-approved wording, Stage 5, memory plan Phase 2).
          The Discard pop-up uses memory_delete_confirm_msg for its message. -->
-    <string name="memory_discard_confirm_title">Discard this memory?</string>
+    <string name="memory_discard_confirm_title">Delete Pending Memory</string>
     <string name="memory_discard_confirm_button">Discard</string>
     <string name="memory_delete_permanently">Delete Permanently</string>
     <string name="memory_moved_to_archived">Memory Moved to Archived</string>

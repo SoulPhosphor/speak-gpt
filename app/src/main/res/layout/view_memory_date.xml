@@ -1,8 +1,31 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/Widget.App.PendingReview.Stack" android:id="@+id/md_root">
-    <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_date" android:labelFor="@+id/md_pick" />
-    <TextView android:id="@id/md_pick" style="@style/Widget.App.Dropdown.CanonicalValue"
-        android:layout_width="match_parent" android:text="@string/md_add" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/Widget.App.Dropdown.CanonicalLabel"
+            android:layout_marginEnd="8dp"
+            android:labelFor="@+id/md_input"
+            android:text="@string/md_date" />
+        <EditText
+            android:id="@+id/md_input"
+            style="@style/Widget.App.Filter.Day"
+            android:contentDescription="@string/md_date" />
+        <ImageButton
+            android:id="@+id/md_calendar"
+            style="@style/Widget.App.Filter.Icon"
+            android:contentDescription="@string/md_date"
+            android:src="@drawable/ic_filter_calendar" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/md_error"
+        style="@style/Widget.App.Section.Hint"
+        android:textColor="?attr/appErrorAccentColor"
+        android:visibility="gone" />
     <LinearLayout android:id="@+id/md_details" style="@style/Widget.App.PendingReview.Stack" android:visibility="gone">
         <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/md_repeats" android:labelFor="@+id/md_repeat" />
         <TextView android:id="@id/md_repeat" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />

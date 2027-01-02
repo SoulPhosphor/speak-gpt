@@ -1,26 +1,30 @@
 package org.teslasoft.assistant.ui.activities.memory
 
-import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
-import org.teslasoft.assistant.preferences.memory.CompanionSharing
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import androidx.core.widget.doAfterTextChanged
+import androidx.fragment.app.FragmentManager
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import org.json.JSONArray
 import org.teslasoft.assistant.R
+import org.teslasoft.assistant.preferences.memory.CompanionSharing
+import org.teslasoft.assistant.preferences.memory.CompanionSharingDefaults
+import org.teslasoft.assistant.preferences.memory.MemoryDate
 import org.teslasoft.assistant.preferences.memory.MemoryRecord
 import org.teslasoft.assistant.preferences.memory.MemoryStore
+import org.teslasoft.assistant.preferences.memory.MemoryTargetRules
 import org.teslasoft.assistant.preferences.memory.MemoryTypeRecord
 import org.teslasoft.assistant.preferences.memory.ProjectRecord
+import org.teslasoft.assistant.ui.util.ParameterInfoDialog
 import org.teslasoft.assistant.ui.widgets.AppDropdown
 import org.teslasoft.assistant.ui.widgets.AppRemovableChip
 
 internal data class ReviewFormOptions(
     val types: List<MemoryTypeRecord>,
     val targets: Map<String, MutableMap<String, String>>,
-    val unavailableCompanions: Set<String> = emptySet()
+    val unavailableCompanions: Set<String> = emptySet(),
+    val tags: List<String> = emptyList()
 ) {
     companion object {
         val scopes = listOf("global", "real_life", "companion", "project", "world", "campaign", "rp_character")
@@ -30,7 +34,8 @@ internal data class ReviewFormOptions(
             "world" to store.getAllWorlds().associate { it.worldId to it.name }.toMutableMap(),
             "campaign" to store.getCampaigns().associate { it.campaignId to it.name }.toMutableMap(),
             "rp_character" to store.getAllRoleplayCharacters().associate { it.roleplayCharacterId to it.name }.toMutableMap()
-        ), store.getCompanions().filter { it.status == "draft" }.map { it.companionId }.toSet())
+        ), store.getCompanions().filter { it.status == "draft" }.map { it.companionId }.toSet(),
+            MemoryTagEntry.loadExistingTags(store))
         fun scopeLabel(scope: String): Int = when (scope) {
             "global" -> R.string.mem_scope_global
             "real_life" -> R.string.mem_scope_real_life
@@ -49,13 +54,18 @@ internal class PendingReviewForm(
     initial: MemoryRecord,
     private var options: ReviewFormOptions,
     importanceOn: Boolean,
+    fragmentManager: FragmentManager,
+    datePickerTag: String,
+    private val onExpandBody: ((EditText) -> Unit)? = null,
     private val changed: (MemoryRecord) -> Unit
 ) {
     private var record = initial
     private var binding = false
-    private var roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(initial)
+    private var roleplayUnlinked = MemoryTargetRules.isUnlinkedRoleplay(initial)
+    private var stagedTargetKey: String? = null
+    private var stagedTargetUnlinked = false
     val isTargetChoiceMissing: Boolean
-        get() = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope) &&
+        get() = MemoryTargetRules.isRoleplayScope(record.scope) &&
             targets().isEmpty() && !roleplayUnlinked
     private val context get() = view.context
     private fun <T: View> field(id: Int): T = view.findViewById(id)
@@ -65,9 +75,48 @@ internal class PendingReviewForm(
     private val scope = field<TextView>(R.id.review_scope)
     private val type = field<TextView>(R.id.review_type)
     private val importance = field<TextView>(R.id.review_importance)
+    private val targetPicker = field<TextView>(R.id.review_targets)
+    private val addTarget = field<View>(R.id.review_add_target)
+    private val dateFields = MemoryDateFields(
+        field(R.id.md_root), initial.importantDate, fragmentManager, datePickerTag
+    ) { date ->
+        if (!binding) update(record.copy(importantDate = date))
+    }
+    private val tagEntry = MemoryTagEntry(
+        field(R.id.tag_entry_section), options.tags, MemoryTagEntry.parseJson(initial.tagsJson)
+    ) { tags ->
+        if (!binding) update(record.copy(tagsJson = org.json.JSONArray(tags).toString()))
+    }
 
     init {
         field<View>(R.id.review_importance_row).visibility = if (importanceOn) View.VISIBLE else View.GONE
+        field<View>(R.id.review_importance_info).setOnClickListener {
+            ParameterInfoDialog.show(
+                context,
+                context.getString(R.string.mem_info_importance_title),
+                context.getString(R.string.mem_info_importance_body)
+            )
+        }
+        fun focusEditable(edit: EditText) {
+            edit.isFocusable = true
+            edit.isFocusableInTouchMode = true
+            edit.isCursorVisible = true
+            edit.setOnClickListener {
+                if (!edit.isEnabled) return@setOnClickListener
+                if (!edit.hasFocus()) edit.requestFocus()
+                edit.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+        focusEditable(body)
+        focusEditable(title)
+        focusEditable(vibe)
+        focusEditable(field(R.id.tag_query))
+        focusEditable(field(R.id.md_input))
+        field<View>(R.id.review_expand_body).apply {
+            visibility = if (onExpandBody != null) View.VISIBLE else View.GONE
+            setOnClickListener { if (body.isEnabled) onExpandBody?.invoke(body) }
+        }
         title.doAfterTextChanged { if (!binding) update(record.copy(title = it.toString())) }
         body.doAfterTextChanged { if (!binding) update(record.copy(content = it.toString())) }
         vibe.doAfterTextChanged { if (!binding) update(record.copy(vibe = it.toString())) }
@@ -84,6 +133,7 @@ internal class PendingReviewForm(
                 val next = ReviewFormOptions.scopes[i]
                 if (next != record.scope) {
                     roleplayUnlinked = false
+                    clearStagedTarget()
                     update(withTargets(record.copy(scope = next,
                         sharing = if (next == "companion") CompanionSharingDefaults.read(context) else CompanionSharing()), emptyList()))
                 }
@@ -101,46 +151,69 @@ internal class PendingReviewForm(
                 update(record.copy(importance = i - 2)); refreshControls()
             }
         }
-        field<View>(R.id.review_targets).setOnClickListener { pickTarget() }
-        field<View>(R.id.review_add_tag).setOnClickListener {
-            val input = field<EditText>(R.id.review_tag_input)
-            val text = input.text.toString().trim()
-            if (text.isNotEmpty()) {
-                val tags = tags()
-                if (text !in tags) update(record.copy(tagsJson = JSONArray(tags + text).toString()))
-                input.setText(""); renderTags()
-            }
-        }
+        targetPicker.setOnClickListener { pickTarget() }
+        addTarget.setOnClickListener { commitStagedTarget() }
         setRecord(initial)
     }
 
-    fun changeDate(date: org.teslasoft.assistant.preferences.memory.MemoryDate?) {
+    fun changeDate(date: MemoryDate?) {
+        dateFields.setValue(date)
         update(record.copy(importantDate = date))
     }
 
-    fun setRecord(value: MemoryRecord) {
+    fun setRecord(value: MemoryRecord, preserveInvalidDate: Boolean = false) {
         record = value
-        roleplayUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isUnlinkedRoleplay(value)
+        roleplayUnlinked = MemoryTargetRules.isUnlinkedRoleplay(value)
+        clearStagedTarget()
+        val invalidDate = if (preserveInvalidDate && !dateFields.isInputValid) dateFields.rawInput else null
         binding = true
         title.setText(value.title); body.setText(value.content); vibe.setText(value.vibe)
-        binding = false; refreshControls(); renderTags()
+        dateFields.setValue(value.importantDate)
+        if (invalidDate != null) dateFields.restoreRawInput(invalidDate)
+        tagEntry.setTags(MemoryTagEntry.parseJson(value.tagsJson))
+        binding = false; refreshControls()
     }
-    fun setOptions(value: ReviewFormOptions) { options=value;refreshControls() }
+    fun setOptions(value: ReviewFormOptions) {
+        options = value
+        tagEntry.setAvailableTags(value.tags)
+        refreshControls()
+    }
     fun setImportanceVisible(enabled: Boolean) {
         field<View>(R.id.review_importance_row).visibility = if (enabled) View.VISIBLE else View.GONE
     }
+    fun refreshButtonStates() {
+        refreshControls()
+        tagEntry.refreshAddEnabled()
+    }
+    fun validateImportantDate(): Boolean = dateFields.validate()
+    fun isImportantDateInputValid(): Boolean = dateFields.isInputValid
+    fun rawImportantDateInput(): String = dateFields.rawInput
+    fun restoreImportantDateInput(raw: String?) = dateFields.restoreRawInput(raw)
     private fun update(value: MemoryRecord) { record = value; changed(value) }
     private fun signed(i: Int) = if (i > 0) "+$i" else i.toString()
+    private fun clearStagedTarget() {
+        stagedTargetKey = null
+        stagedTargetUnlinked = false
+    }
     private fun refreshControls() {
         scope.setText(ReviewFormOptions.scopeLabel(record.scope))
         type.text = options.types.firstOrNull { it.typeId == record.typeId }?.name ?: context.getString(R.string.mem_type_none)
         importance.text = signed(record.importance)
-        AppDropdown.sizeToOptions(importance, (-2..3).map(::signed)) { view.width }
         field<View>(R.id.review_targets_section).visibility = if (record.scope in options.targets) View.VISIBLE else View.GONE
         val section = field<View>(R.id.sharing_section)
         val owned = record.scope == "companion"
         field<TextView>(R.id.review_owner_heading).setText(if (owned) R.string.sharing_belongs else R.string.pending_review_associated)
-        field<View>(R.id.review_targets).visibility = if (owned && targets().isNotEmpty()) View.GONE else View.VISIBLE
+        val available = availableTargets()
+        val offerUnlinked = offerUnlinkedTarget()
+        if (stagedTargetKey != null && available.none { it.key == stagedTargetKey }) stagedTargetKey = null
+        if (stagedTargetUnlinked && !offerUnlinked) stagedTargetUnlinked = false
+        targetPicker.isEnabled = available.isNotEmpty() || offerUnlinked || record.scope == "project"
+        targetPicker.text = when {
+            stagedTargetUnlinked -> context.getString(R.string.mem_target_unlinked)
+            stagedTargetKey != null -> options.targets[record.scope]?.get(stagedTargetKey).orEmpty()
+            else -> context.getString(R.string.mem_dropdown_select)
+        }
+        addTarget.isEnabled = stagedTargetUnlinked || stagedTargetKey != null
         if (owned) CompanionSharingForm.bind(section, record.sharing,
             options.targets["companion"].orEmpty().filterKeys { it !in options.unavailableCompanions },
             record.companionIds) { update(record.copy(sharing = it)) }
@@ -148,8 +221,7 @@ internal class PendingReviewForm(
         val group = field<ChipGroup>(R.id.review_target_chips)
         group.removeAllViews()
         val selected = targets()
-        if (selected.isEmpty() && roleplayUnlinked &&
-            org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope)) {
+        if (selected.isEmpty() && roleplayUnlinked && MemoryTargetRules.isRoleplayScope(record.scope)) {
             group.addView(AppRemovableChip.create(context, group).apply {
                 text = context.getString(R.string.mem_target_unlinked)
                 isCloseIconVisible = true
@@ -170,6 +242,12 @@ internal class PendingReviewForm(
         "companion" -> record.companionIds; "project" -> record.projectIds; "world" -> record.worldIds
         "campaign" -> record.campaignIds; "rp_character" -> record.roleplayCharacterIds; else -> emptyList()
     }
+    private fun availableTargets(): List<Map.Entry<String, String>> =
+        options.targets[record.scope].orEmpty()
+            .filterKeys { it !in targets() && (record.scope != "companion" || it !in options.unavailableCompanions) }
+            .entries.toList()
+    private fun offerUnlinkedTarget(): Boolean =
+        MemoryTargetRules.isRoleplayScope(record.scope) && targets().isEmpty() && !roleplayUnlinked
     private fun withTargets(m: MemoryRecord, ids: List<String>) = m.copy(
         sharing = m.sharing.copy(readers = m.sharing.readers - ids.toSet()),
         companionIds = if (m.scope == "companion") ids else emptyList(),
@@ -178,23 +256,48 @@ internal class PendingReviewForm(
         campaignIds = if (m.scope == "campaign") ids else emptyList(),
         roleplayCharacterIds = if (m.scope == "rp_character") ids else emptyList())
 
+    private fun commitStagedTarget() {
+        when {
+            stagedTargetUnlinked -> {
+                roleplayUnlinked = true
+                clearStagedTarget()
+                refreshControls()
+            }
+            stagedTargetKey != null -> {
+                val id = stagedTargetKey ?: return
+                roleplayUnlinked = false
+                clearStagedTarget()
+                update(withTargets(record, targets() + id))
+                refreshControls()
+            }
+        }
+    }
+
     private fun pickTarget() {
-        val anchor = field<TextView>(R.id.review_targets)
-        val available = options.targets[record.scope].orEmpty().filterKeys { it !in targets() && (record.scope != "companion" || it !in options.unavailableCompanions) }.entries.toList()
-        val offerUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(record.scope) &&
-            targets().isEmpty() && !roleplayUnlinked
+        val available = availableTargets()
+        val offerUnlinked = offerUnlinkedTarget()
         val labels = (if (offerUnlinked) listOf(context.getString(R.string.mem_target_unlinked)) else emptyList()) +
             available.map { it.value } +
             if (record.scope == "project") listOf(context.getString(R.string.mem_edit_new_project)) else emptyList()
         if (labels.isEmpty()) return
-        AppDropdown.show(anchor, labels, -1) { i ->
+        val selectedIndex = when {
+            stagedTargetUnlinked && offerUnlinked -> 0
+            stagedTargetKey != null -> {
+                val idx = available.indexOfFirst { it.key == stagedTargetKey }
+                if (idx >= 0) idx + if (offerUnlinked) 1 else 0 else -1
+            }
+            else -> -1
+        }
+        AppDropdown.show(targetPicker, labels, selectedIndex) { i ->
             val offset = if (offerUnlinked) 1 else 0
             if (offerUnlinked && i == 0) {
-                roleplayUnlinked = true
+                stagedTargetUnlinked = true
+                stagedTargetKey = null
                 refreshControls()
             } else if (i - offset < available.size) {
-                roleplayUnlinked = false
-                update(withTargets(record, targets() + available[i - offset].key)); refreshControls()
+                stagedTargetUnlinked = false
+                stagedTargetKey = available[i - offset].key
+                refreshControls()
             } else {
                 val input = android.view.LayoutInflater.from(context).inflate(R.layout.dialog_pending_review_name, null)
                 val name = input.findViewById<EditText>(R.id.review_project_name)
@@ -211,7 +314,11 @@ internal class PendingReviewForm(
                                     store.upsertProject(ProjectRecord(id, text, "active", MemoryStore.nowIso(), null))
                                     view.post {
                                         options.targets.getValue("project")[id] = text
-                                        if (record.scope == "project") { update(withTargets(record, targets() + id)); refreshControls() }
+                                        if (record.scope == "project") {
+                                            clearStagedTarget()
+                                            update(withTargets(record, targets() + id))
+                                            refreshControls()
+                                        }
                                     }
                                 } catch (_: Exception) { view.post { android.widget.Toast.makeText(context,R.string.pending_review_error,android.widget.Toast.LENGTH_LONG).show() } }
                             }
@@ -219,14 +326,5 @@ internal class PendingReviewForm(
                     }.show()
             }
         }
-    }
-    private fun tags(): List<String> { val a = JSONArray(record.tagsJson); return (0 until a.length()).map(a::getString) }
-    private fun renderTags() {
-        val group = field<ChipGroup>(R.id.review_tags)
-        group.removeAllViews()
-        tags().forEach { tag -> group.addView(AppRemovableChip.create(context, group).apply {
-            text = tag; isCloseIconVisible = true
-            setOnCloseIconClickListener { update(record.copy(tagsJson = JSONArray(tags() - tag).toString())); renderTags() }
-        }) }
     }
 }

@@ -119,12 +119,62 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     private var returnPosition: Pair<Int, Int>? = null
     private var currentAdapter: MemoryRowAdapter? = null
     private val editablePending = LinkedHashMap<String, PendingReviewCard>()
+    private val pendingRawDates = android.os.Bundle()
+    internal fun consumePendingRawDate(id: String): String? {
+        if (!pendingRawDates.containsKey(id)) return null
+        val raw = pendingRawDates.getString(id)
+        pendingRawDates.remove(id)
+        return raw
+    }
+    internal fun clearPendingRawDate(id: String) { pendingRawDates.remove(id) }
+    private var expandedBodySource: android.widget.EditText? = null
+    private var syncingExpandedBody = false
+    private val expandedBackCallback = object : androidx.activity.OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = closeExpandedPendingBody()
+    }
     override fun editablePendingCard(row: MemoryRow, parent: android.view.ViewGroup?): View =
         editablePending.getOrPut(row.id) { PendingReviewCard(this,row.id,chatId,parent) { reload() } }.view.apply {
             findViewById<android.widget.TextView>(R.id.pending_heading).text = row.processingLabel
         }
 
+    internal fun openExpandedPendingBody(source: android.widget.EditText) {
+        val panel = findViewById<View>(R.id.panel_pending_expanded) ?: return
+        val expanded = findViewById<android.widget.EditText>(R.id.field_pending_expanded) ?: return
+        val start = source.selectionStart
+        val end = source.selectionEnd
+        expandedBodySource = source
+        syncingExpandedBody = true
+        expanded.setText(source.text)
+        val length = expanded.text?.length ?: 0
+        if (start in 0..length && end in 0..length) expanded.setSelection(start, end)
+        syncingExpandedBody = false
+        panel.visibility = View.VISIBLE
+        memoryListView()?.visibility = View.INVISIBLE
+        expandedBackCallback.isEnabled = true
+        expanded.requestFocus()
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            ?.showSoftInput(expanded, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    internal fun closeExpandedPendingBody() {
+        val panel = findViewById<View>(R.id.panel_pending_expanded) ?: return
+        val expanded = findViewById<android.widget.EditText>(R.id.field_pending_expanded) ?: return
+        val source = expandedBodySource
+        if (source != null) {
+            val start = expanded.selectionStart
+            val end = expanded.selectionEnd
+            val length = source.text?.length ?: 0
+            if (start in 0..length && end in 0..length) source.setSelection(start, end)
+            if (source.isAttachedToWindow) source.requestFocus()
+        }
+        expandedBodySource = null
+        expandedBackCallback.isEnabled = false
+        panel.visibility = View.GONE
+        memoryListView()?.visibility = View.VISIBLE
+    }
+
     override fun onDestroy() {
+        expandedBodySource = null
         editablePending.values.forEach { it.dispose() }
         super.onDestroy()
     }
@@ -178,6 +228,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
 
     override fun onModeSelected(mode: String) {
         if (pickingMemories || this.mode == mode) return
+        if (expandedBodySource != null) closeExpandedPendingBody()
         this.mode = mode
         returnPosition = null
         displayed = emptyList()
@@ -277,6 +328,7 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             presetCampaignId != null || presetRoleplayCharacterId != null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        savedInstanceState?.getBundle("pendingRawDates")?.let { pendingRawDates.putAll(it) }
         memorySelection = MemorySelectionController(this, savedInstanceState) {
             currentAdapter?.setSelectedMemoryIds(memorySelection.ids())
         }
@@ -307,6 +359,21 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
         findViewById<android.widget.ImageButton>(R.id.btn_icon_legend).apply {
             visibility = View.VISIBLE
             setOnClickListener { showIconLegend() }
+        }
+        onBackPressedDispatcher.addCallback(this, expandedBackCallback)
+        findViewById<android.widget.EditText>(R.id.field_pending_expanded)?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                val source = expandedBodySource ?: return
+                if (syncingExpandedBody) return
+                syncingExpandedBody = true
+                if (source.text.toString() != s.toString()) source.setText(s)
+                syncingExpandedBody = false
+            }
+        })
+        findViewById<View>(R.id.btn_collapse_pending_expanded)?.setOnClickListener {
+            closeExpandedPendingBody()
         }
         updateBrowserTools()
     }
@@ -461,9 +528,9 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
             val row = rowFor(it, supersededDates[it.memoryId])
             if (!pendingView) row else {
                 val stamp = stamps[it.memoryId]
-                val label = if (stamp?.imported == true) "Pending Imported Memory" else "Pending Memory"
+                val label = if (stamp?.imported == true) "Imported" else "Scanned"
                 val date = stamp?.day?.format(format)
-                val heading = (if (it.memoryId in deferred) "Deferred · " else "") + label + (date?.let { day -> " · $day" } ?: "")
+                val heading = (if (it.memoryId in deferred) "Deferred · " else "") + label + (date?.let { day -> " $day" } ?: "")
                 row.copy(pendingImported = stamp?.imported == true, processingLabel = heading,
                     badge = if (row.pendingCard) row.badge else heading)
             }
@@ -626,10 +693,21 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
 
     override fun onSaveInstanceState(outState: android.os.Bundle) {
         memorySelection.save(outState)
+        val rawDates = android.os.Bundle().apply { putAll(pendingRawDates) }
+        editablePending.values.forEach { it.saveRawDateInto(rawDates) }
+        if (!rawDates.isEmpty) outState.putBundle("pendingRawDates", rawDates)
         super.onSaveInstanceState(outState)
     }
 
-    internal fun pendingMenu(anchor: View, id: String, approve: View, reject: View, beforeMove: (() -> Unit) -> Unit) {
+    internal fun pendingMenu(
+        anchor: View,
+        id: String,
+        approve: View,
+        reject: View,
+        canReset: Boolean = false,
+        onReset: (() -> Unit)? = null,
+        beforeMove: (() -> Unit) -> Unit
+    ) {
         val deferred = id in results.deferred
         PopupMenu(this, anchor).apply {
             fun item(label: Int, button: View) {
@@ -664,6 +742,15 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
                     }
                     true
                 }
+            if (onReset != null) {
+                menu.add(R.string.btn_reset).apply {
+                    isEnabled = canReset
+                    setOnMenuItemClickListener {
+                        if (canReset && anchor.isAttachedToWindow) onReset()
+                        true
+                    }
+                }
+            }
             show()
         }
     }
@@ -786,23 +873,29 @@ class MemoryBrowserActivity : MemoryScreenActivity() {
     }
 
     /** The permanent-delete confirmation. Discarding a Pending suggestion
-     *  uses the same pop-up worded for Discard (owner wording, Stage 5). */
+     *  uses [PendingDiscardDialog] with its session suppression toggle. */
     private fun confirmDelete(m: MemoryRecord, discard: Boolean = false) {
         // Titles are retired (§3.1): identify the memory by a content preview.
         val preview = m.content.substringBefore('\n').trim().take(80)
-        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
-            .setTitle(if (discard) R.string.memory_discard_confirm_title else R.string.memory_delete_confirm_title)
-            .setMessage(getString(R.string.memory_delete_confirm_msg, preview))
-            .setPositiveButton(if (discard) R.string.memory_discard_confirm_button else R.string.btn_delete) { _, _ ->
-                clearMatchCache()
-                runOffThread {
-                    MemoryStore.getInstance(this).deleteMemory(m.memoryId)
-                    runOnUiThread {
-                        Toast.makeText(this, R.string.memory_deleted, Toast.LENGTH_SHORT).show()
-                        reload()
-                    }
+        val message = getString(R.string.memory_delete_confirm_msg, preview)
+        val performDelete = {
+            clearMatchCache()
+            runOffThread {
+                MemoryStore.getInstance(this).deleteMemory(m.memoryId)
+                runOnUiThread {
+                    Toast.makeText(this, R.string.memory_deleted, Toast.LENGTH_SHORT).show()
+                    reload()
                 }
             }
+        }
+        if (discard) {
+            PendingDiscardDialog.show(this, message, performDelete)
+            return
+        }
+        MaterialAlertDialogBuilder(this, R.style.App_MaterialAlertDialog)
+            .setTitle(R.string.memory_delete_confirm_title)
+            .setMessage(message)
+            .setPositiveButton(R.string.btn_delete) { _, _ -> performDelete() }
             .setNegativeButton(R.string.btn_cancel) { _, _ -> }
             .show()
     }

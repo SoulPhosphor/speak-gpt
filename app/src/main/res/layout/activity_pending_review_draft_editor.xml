@@ -7,8 +7,31 @@
         <LinearLayout style="@style/Widget.App.Page.Content">
             <TextView style="@style/Widget.App.PendingReview.Hint" android:text="@string/pending_review_editor_hint" />
             <include android:id="@+id/review_fields" layout="@layout/view_pending_review_fields" />
-            <include layout="@layout/view_memory_date" />
             <com.google.android.material.button.MaterialButton android:id="@+id/review_editor_done" style="@style/AppButton.Primary.Inline" android:text="@string/pending_review_done" />
         </LinearLayout>
     </ScrollView>
+    <FrameLayout
+        android:id="@+id/panel_pending_expanded"
+        style="@style/Widget.App.Field.ExpandedPanel.Holder"
+        android:background="?attr/appPageBackgroundColor"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/action_bar">
+
+        <FrameLayout style="@style/Widget.App.Field.ExpandedPanel">
+            <EditText
+                android:id="@+id/field_pending_expanded"
+                style="@style/Widget.App.Field.ExpandedPanel.Input"
+                android:contentDescription="@string/mem_edit_label_content"
+                android:importantForAutofill="no" />
+
+            <ImageButton
+                android:id="@+id/btn_collapse_pending_expanded"
+                style="@style/Widget.App.Field.ExpandedPanel.Toggle" />
+        </FrameLayout>
+    </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

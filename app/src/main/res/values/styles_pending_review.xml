@@ -20,6 +20,14 @@
     <style name="Widget.App.PendingReview.Heading" parent="Widget.App.Field.Label">
         <item name="android:layout_width">0dp</item><item name="android:layout_weight">1</item>
     </style>
+    <style name="Widget.App.PendingReview.Heading.SingleLine">
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">@dimen/typography_fine_print</item>
+        <item name="android:autoSizeMaxTextSize">@dimen/field_label_text_size</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
     <style name="Widget.App.PendingReview.Icon" parent="Widget.App.QuickTile.EditButton">
         <item name="android:layout_width">@dimen/pending_review_touch_target</item><item name="android:layout_height">@dimen/pending_review_touch_target</item>
         <item name="android:layout_marginEnd">0dp</item>
