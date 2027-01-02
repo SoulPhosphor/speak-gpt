@@ -300,4 +300,8 @@
          stays readable on top of them. -->
     <color name="chat_search_match">#5CFFD54F</color>
     <color name="chat_search_match_current">#B3FF9800</color>
+    <!-- Pending memory swipe feedback (appPendingSwipeAcceptColor and
+         appPendingSwipeRejectColor): readable green and red across themes. -->
+    <color name="pending_swipe_accept">#2B8A4E</color>
+    <color name="pending_swipe_reject">#D63A3A</color>
 </resources>

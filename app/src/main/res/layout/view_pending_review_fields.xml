@@ -1,4 +1,16 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Widget.App.PendingReview.Stack">
+    <TextView style="@style/Widget.App.Field.Label.PageTop" android:text="@string/mem_edit_label_content" android:labelFor="@+id/review_body" />
+    <FrameLayout style="@style/Widget.App.Field.ExpandableBox">
+        <EditText
+            android:id="@id/review_body"
+            style="@style/Widget.App.Field.ExpandableBox.Input"
+            android:importantForAutofill="no" />
+        <ImageButton
+            android:id="@+id/review_expand_body"
+            style="@style/Widget.App.Field.ExpandableBox.Toggle" />
+    </FrameLayout>
+    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/memory_field_title" android:labelFor="@+id/review_title" />
+    <EditText android:id="@id/review_title" style="@style/Widget.App.PendingReview.TitleField" android:inputType="textCapSentences|textMultiLine" />
     <LinearLayout style="@style/Widget.App.PendingReview.Row">
         <LinearLayout style="@style/Widget.App.PendingReview.Column">
             <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_scope" android:labelFor="@+id/review_scope" />
@@ -9,30 +21,41 @@
             <TextView android:id="@id/review_type" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" />
         </LinearLayout>
     </LinearLayout>
-    <LinearLayout android:id="@+id/review_targets_section" style="@style/Widget.App.PendingReview.Stack">
-        <TextView style="@style/Widget.App.PendingReview.Label" android:id="@+id/review_owner_heading" android:text="@string/pending_review_associated" android:labelFor="@+id/review_targets" />
-        <TextView android:id="@id/review_targets" style="@style/Widget.App.Dropdown.CanonicalValue" android:layout_width="match_parent" android:text="@string/mem_dropdown_select" />
+    <LinearLayout android:id="@+id/review_targets_section" style="@style/Widget.App.PendingReview.Stack" android:layout_marginTop="12dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <TextView
+                android:id="@+id/review_owner_heading"
+                style="@style/Widget.App.Dropdown.CanonicalLabel"
+                android:labelFor="@+id/review_targets"
+                android:text="@string/pending_review_associated" />
+            <TextView
+                android:id="@id/review_targets"
+                style="@style/Widget.App.Dropdown.CanonicalValue"
+                android:layout_width="0dp"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="@string/mem_dropdown_select" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/review_add_target"
+                style="@style/AppButton.Primary.Inline.Trailing"
+                android:enabled="false"
+                android:text="@string/btn_add" />
+        </LinearLayout>
         <com.google.android.material.chip.ChipGroup android:id="@+id/review_target_chips" style="@style/Widget.App.Chip.Group" />
     </LinearLayout>
-            <include layout="@layout/view_companion_sharing" />
-    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/memory_field_title" android:labelFor="@+id/review_title" />
-    <EditText android:id="@id/review_title" style="@style/Widget.App.PendingReview.TitleField" android:inputType="textCapSentences|textMultiLine" />
-    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/mem_edit_label_content" android:labelFor="@+id/review_body" />
-    <EditText android:id="@id/review_body" style="@style/Widget.App.PendingReview.Text" android:inputType="textCapSentences|textMultiLine" />
-    <TextView style="@style/Widget.App.PendingReview.Label" android:text="@string/pending_review_tags" />
-    <com.google.android.material.chip.ChipGroup android:id="@+id/review_tags" style="@style/Widget.App.Chip.Group" />
-    <LinearLayout style="@style/Widget.App.TagEntry.Row">
-        <FrameLayout style="@style/Widget.App.TagEntry.Frame">
-            <EditText android:id="@+id/review_tag_input" style="@style/Widget.App.TagEntry.Input" android:hint="@string/pending_review_add_tag" android:inputType="textCapWords" />
-        </FrameLayout>
-        <com.google.android.material.button.MaterialButton android:id="@+id/review_add_tag" style="@style/AppButton.Primary.TagEntry" android:text="@string/btn_add" />
+    <include layout="@layout/view_companion_sharing" />
+    <LinearLayout android:id="@+id/review_importance_row" style="@style/Widget.App.Page.ControlRow">
+        <TextView style="@style/Widget.App.Dropdown.CanonicalLabel" android:text="@string/mem_edit_label_importance" android:labelFor="@+id/review_importance" />
+        <ImageButton android:id="@+id/review_importance_info" style="@style/Widget.App.InfoButton" />
+        <TextView android:id="@id/review_importance" style="@style/Widget.App.Dropdown.CanonicalValue.Trailing.Fill" />
     </LinearLayout>
-    <LinearLayout style="@style/Widget.App.PendingReview.Actions">
-        <TextView style="@style/Widget.App.PendingReview.Heading" android:text="@string/pending_review_vibe" android:labelFor="@+id/review_vibe" />
-        <LinearLayout android:id="@+id/review_importance_row" style="@style/Widget.App.PendingReview.Row" android:layout_width="wrap_content">
-            <TextView style="@style/Widget.App.PendingReview.ImportanceLabel" android:text="@string/mem_edit_label_importance" android:labelFor="@+id/review_importance" />
-            <TextView android:id="@id/review_importance" style="@style/Widget.App.PendingReview.Importance" />
-        </LinearLayout>
-    </LinearLayout>
+    <TextView style="@style/Widget.App.Field.Label.AfterRow" android:text="@string/mem_edit_label_vibe" android:labelFor="@+id/review_vibe" />
+    <TextView style="@style/Widget.App.Field.Hint" android:text="@string/mem_edit_vibe_hint" />
     <EditText android:id="@id/review_vibe" style="@style/Widget.App.PendingReview.VibeField" android:inputType="textCapSentences|textMultiLine" />
+    <include layout="@layout/view_memory_date" />
+    <include layout="@layout/view_memory_tags_entry" />
 </LinearLayout>

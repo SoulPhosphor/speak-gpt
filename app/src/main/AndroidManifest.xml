@@ -614,7 +614,8 @@
         <activity
             android:name=".ui.activities.memory.MemoryBrowserActivity"
             android:exported="false"
-            android:label="@string/title_memories">
+            android:label="@string/title_memories"
+            android:windowSoftInputMode="adjustResize">
         </activity>
 
         <activity

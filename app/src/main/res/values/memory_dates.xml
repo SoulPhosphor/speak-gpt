@@ -12,6 +12,7 @@
     <string name="md_range">During the selected date range only.</string>
     <string name="md_share">Share Today\'s Date</string>
     <string name="md_auto">Automatic Date Reminders</string>
+    <string name="md_invalid">Enter a valid date in MM/DD/YYYY format.</string>
     <string-array name="md_frequency">
         <item>One-Time</item>
         <item>Monthly</item>

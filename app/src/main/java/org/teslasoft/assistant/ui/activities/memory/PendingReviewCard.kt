@@ -45,24 +45,19 @@ internal class PendingReviewCard(
     init {
         view.tag=id
         enable(view,false)
-        v<View>(R.id.review_restore_parent).setOnClickListener {
-            confirm(R.string.pending_review_restore_title,R.string.pending_review_restore_message,R.string.action_restore) {
-                val current = review ?: return@confirm
-                val next = current.copy(edited = current.original)
-                update(next) { it.copy(edited = it.original) }
-                form?.setRecord(next.edited); scheduleCheck()
-            }
-        }
         v<View>(R.id.review_more).setOnClickListener { anchor ->
             if (!busy && !failedWrite && review != null) {
-                activity.pendingMenu(anchor, id, v(R.id.review_save), v(R.id.review_discard), ::barrier)
+                val canReset = review?.let { it.edited != it.original } == true
+                activity.pendingMenu(anchor, id, v(R.id.review_save), v(R.id.review_discard), ::barrier,
+                    canReset = canReset, onReset = ::showResetConfirm)
             }
         }
         v<View>(R.id.review_info).setOnClickListener {
             review?.let { MemoryInfoDialog.show(activity,it.original, beforeOpen = { open -> barrier(open) }) }
         }
         v<View>(R.id.review_discard).setOnClickListener {
-            confirm(R.string.memory_discard_confirm_title,R.string.pending_review_discard_message,R.string.memory_discard_confirm_button) {
+            if (busy || failedWrite) return@setOnClickListener
+            PendingDiscardDialog.show(activity, activity.getString(R.string.pending_review_discard_message)) {
                 lock(true)
                 PendingReviewIo.run {
                     try {
@@ -124,21 +119,23 @@ internal class PendingReviewCard(
                     review=saved
                     val fields=v<View>(R.id.review_fields)
                     val importance=Preferences.getPreferences(activity,chatId).getUseImportanceRatings()
-                    if (form == null) form=PendingReviewForm(fields,saved.edited,options,importance) { edited ->
+                    if (form == null) form=PendingReviewForm(fields,saved.edited,options,importance,
+                        activity.supportFragmentManager, "pendingDate_$id",
+                        onExpandBody = { source -> activity.openExpandedPendingBody(source) }) { edited ->
                         val old=review ?: return@PendingReviewForm
                         update(old.copy(edited=edited)) { it.copy(edited=edited) }
                         scheduleCheck()
                     } else { form?.setOptions(options);form?.setRecord(saved.edited); form?.setImportanceVisible(importance) }
                     v<LinearLayout>(R.id.review_members).removeAllViews()
-                    enable(view,true); renderRestore(); renderSection(); checkMatches()
+                    enable(view,true); form?.refreshButtonStates(); renderSection(); checkMatches()
                 }
             } catch (_: Exception) { activity.runOnUiThread {
-                if (!dead) { enable(view,true);checking=false; renderMatchState(failed=true) }
+                if (!dead) { enable(view,true); form?.refreshButtonStates(); checking=false; renderMatchState(failed=true) }
             } }
         }
     }
     private fun update(next:PendingReview, change:(PendingReview)->PendingReview) {
-        review=next; renderRestore()
+        review=next
         PendingReviewIo.mutate(id,::store,change,
             saved = { saved -> activity.runOnUiThread { if(!dead) review=review?.copy(revision=saved.revision) } },
             failed = { activity.runOnUiThread {
@@ -191,8 +188,13 @@ internal class PendingReviewCard(
             } }
         }
     }
-    private fun renderRestore() {
-        review?.let { v<View>(R.id.review_restore_parent).visibility = if(it.edited != it.original) View.VISIBLE else View.GONE }
+    private fun showResetConfirm() {
+        confirm(R.string.pending_review_restore_title,R.string.pending_review_restore_message,R.string.action_restore) {
+            val current = review ?: return@confirm
+            val next = current.copy(edited = current.original)
+            update(next) { it.copy(edited = it.original) }
+            form?.setRecord(next.edited); scheduleCheck()
+        }
     }
     private fun renderMatchState(failed:Boolean=comparisonFailed) {
         comparisonFailed=failed
@@ -234,6 +236,17 @@ internal class PendingReviewCard(
         f<TextView>(R.id.review_member_status).setText(PendingReviewPresentation.status(member.original.status))
         val title=f<EditText>(R.id.review_member_title); title.setText(member.edited.title)
         val body=f<EditText>(R.id.review_member_body); body.setText(member.edited.content)
+        listOf(title, body).forEach { edit ->
+            edit.isFocusable = true
+            edit.isFocusableInTouchMode = true
+            edit.isCursorVisible = true
+            edit.setOnClickListener {
+                if (!edit.isEnabled) return@setOnClickListener
+                if (!edit.hasFocus()) edit.requestFocus()
+                edit.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(edit, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
         val pill=f<SegmentedPill>(R.id.review_decisions)
         fun current()=review!!.members.first { it.id == member.id }
         fun render() {
@@ -293,7 +306,7 @@ internal class PendingReviewCard(
         } } else builder.setPositiveButton(R.string.btn_ok,null)
         builder.show()
     }
-    private fun lock(value:Boolean) { busy=value; enable(view,!value); if(!value) renderMatchState() }
+    private fun lock(value:Boolean) { busy=value; enable(view,!value); if(!value) { form?.refreshButtonStates(); renderMatchState() } }
     private fun enable(v:View,enabled:Boolean) { v.isEnabled=enabled; if(v is ViewGroup) for(i in 0 until v.childCount) enable(v.getChildAt(i),enabled) }
     private fun confirm(title:Int,message:Int,positive:Int,action:()->Unit) {
         if(busy || failedWrite) return

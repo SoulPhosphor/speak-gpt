@@ -183,6 +183,8 @@ Every slot is defined in `Base.Theme.App` and `ThemeOverlay.Phosphor.Base`; the 
 | `appLaunchScrimColor` | `shadow` | dim behind the chat screen when it opens at launch |
 | `appChatSearchMatchColor` | `chat_search_match` | behind every word Chat Search found |
 | `appChatSearchCurrentMatchColor` | `chat_search_match_current` | behind the found word Chat Search's counter points at |
+| `appPendingSwipeAcceptColor` | `pending_swipe_accept` | pending card checkmark, tint, and text while swiping right to accept |
+| `appPendingSwipeRejectColor` | `pending_swipe_reject` | pending card X icon, tint, and text while swiping left to reject |
 
 **Fixed on purpose (not theme slots):** the summarizer error badge (owner ruling: white circle, red ring and red number in every theme); prompt-category colors; colors drawn into files rather than on screen (exported chat PDF, generated default avatar images, the PDF-reading page, the image-crop cutout); a ripple's invisible mask shape; transparent; and the AMOLED, message box, keyboard and voice-notification code, which is left as it is.
 

@@ -40,8 +40,17 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
     private var dateEditor: DateFilterEditor? = null
 
     private var actionBar: ConstraintLayout? = null
-    private var btnClose: ImageButton? = null
+    private var btnBack: ImageButton? = null
     private var sectionsContainer: LinearLayout? = null
+    private var rootView: View? = null
+    private var swipeDownX = 0f
+    private var swipeDownY = 0f
+    private var swipeTracking = false
+    private var swipeDragging = false
+    private var closingBySwipe = false
+    private var velocityTracker: android.view.VelocityTracker? = null
+    private val touchSlop by lazy { android.view.ViewConfiguration.get(this).scaledTouchSlop }
+    private val minFlingVelocity by lazy { android.view.ViewConfiguration.get(this).scaledMinimumFlingVelocity }
 
     /** Tags / scopes / types that exist in the browser's current base set —
      *  supplied by the browser via intent extras so the pickers match what the
@@ -69,8 +78,9 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         typeOptions = (intent.getStringArrayExtra(EXTRA_TYPE_OPTION_IDS) ?: emptyArray())
             .zip(intent.getStringArrayExtra(EXTRA_TYPE_OPTION_NAMES) ?: emptyArray())
 
+        rootView = findViewById(R.id.root)
         actionBar = findViewById(R.id.action_bar)
-        btnClose = findViewById(R.id.btn_close)
+        btnBack = findViewById(R.id.btn_back)
         sectionsContainer = findViewById(R.id.sections)
 
         savedInstanceState?.getBundle("stagedChoices")?.let { stagedChoices.putAll(it) }
@@ -82,9 +92,9 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
             status = state?.getString("status") ?: "all"
             sort = state?.getString("sort") ?: "newest"
         }
-        ScreenChrome.apply(this, actionBar, null)
-        ScreenChrome.fitSystemBarsAndKeyboard(findViewById(R.id.root), actionBar, findViewById(R.id.scroll))
-        btnClose?.setOnClickListener { finish() }
+        ScreenChrome.apply(this, actionBar, btnBack)
+        ScreenChrome.fitSystemBarsAndKeyboard(rootView, actionBar, findViewById(R.id.scroll))
+        btnBack?.setOnClickListener { finish() }
 
         findViewById<TextView>(R.id.btn_reset_filters).setOnClickListener {
             if (ruleMode) {
@@ -124,11 +134,125 @@ class MemoryFilterPanelActivity : SettingsPageActivity() {
         super.onSaveInstanceState(outState)
     }
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        val root = rootView ?: return super.dispatchTouchEvent(event)
+        if (closingBySwipe) return true
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                resetSwipeTracker()
+                swipeDownX = event.rawX
+                swipeDownY = event.rawY
+                swipeTracking = !isTouchInsideEditText(root, event.rawX, event.rawY)
+                if (swipeTracking) {
+                    velocityTracker = android.view.VelocityTracker.obtain().apply { addMovement(event) }
+                }
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                velocityTracker?.addMovement(event)
+                if (swipeTracking) {
+                    val dx = event.rawX - swipeDownX
+                    val dy = kotlin.math.abs(event.rawY - swipeDownY)
+                    if (!swipeDragging) {
+                        if (dy > touchSlop && dy >= kotlin.math.abs(dx)) {
+                            swipeTracking = false
+                        } else if (dx > touchSlop && dx > dy * 1.5f) {
+                            swipeDragging = true
+                            val cancel = android.view.MotionEvent.obtain(event).apply {
+                                action = android.view.MotionEvent.ACTION_CANCEL
+                            }
+                            super.dispatchTouchEvent(cancel)
+                            cancel.recycle()
+                        }
+                    }
+                    if (swipeDragging) {
+                        root.translationX = dx.coerceAtLeast(0f)
+                        return true
+                    }
+                }
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                if (swipeDragging) {
+                    velocityTracker?.addMovement(event)
+                    velocityTracker?.computeCurrentVelocity(1000)
+                    val vx = velocityTracker?.xVelocity ?: 0f
+                    val dx = event.rawX - swipeDownX
+                    val width = root.width.coerceAtLeast(1)
+                    val shouldClose = event.actionMasked == android.view.MotionEvent.ACTION_UP &&
+                        (dx >= width * 0.28f || (dx > touchSlop && vx >= minFlingVelocity * 4f))
+                    val duration = resources.getInteger(R.integer.drawer_slide_duration).toLong()
+                    resetSwipeTracker()
+                    if (shouldClose) {
+                        closingBySwipe = true
+                        val remaining = ((width - root.translationX) / width).coerceIn(0.15f, 1f)
+                        root.animate()
+                            .translationX(width.toFloat())
+                            .setDuration((duration * remaining).toLong())
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                            .withEndAction {
+                                finish()
+                                @Suppress("DEPRECATION")
+                                overridePendingTransition(0, 0)
+                            }
+                            .start()
+                    } else {
+                        val moved = (root.translationX / width).coerceIn(0.15f, 1f)
+                        root.animate()
+                            .translationX(0f)
+                            .setDuration((duration * moved).toLong())
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                            .start()
+                    }
+                    return true
+                }
+                resetSwipeTracker()
+            }
+            android.view.MotionEvent.ACTION_POINTER_DOWN -> {
+                if (swipeDragging && root.translationX != 0f) {
+                    val duration = resources.getInteger(R.integer.drawer_slide_duration).toLong()
+                    val moved = (root.translationX / root.width.coerceAtLeast(1)).coerceIn(0.15f, 1f)
+                    root.animate().translationX(0f).setDuration((duration * moved).toLong())
+                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                }
+                resetSwipeTracker()
+            }
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun resetSwipeTracker() {
+        swipeTracking = false
+        swipeDragging = false
+        velocityTracker?.recycle()
+        velocityTracker = null
+    }
+
+    private fun isTouchInsideEditText(view: View, rawX: Float, rawY: Float): Boolean {
+        if (view.visibility != View.VISIBLE) return false
+        if (view is android.widget.EditText) {
+            val location = IntArray(2)
+            view.getLocationOnScreen(location)
+            return rawX >= location[0] && rawX <= location[0] + view.width &&
+                rawY >= location[1] && rawY <= location[1] + view.height
+        }
+        if (view is ViewGroup) {
+            for (i in view.childCount - 1 downTo 0) {
+                if (isTouchInsideEditText(view.getChildAt(i), rawX, rawY)) return true
+            }
+        }
+        return false
+    }
+
+    override fun onDestroy() {
+        rootView?.animate()?.cancel()
+        resetSwipeTracker()
+        super.onDestroy()
+    }
+
     @Suppress("DEPRECATION")
     override fun finish() {
         super.finish()
         // Pair with the entry animation from the browser — slide out to the right.
-        if (!usesSettingsPageMotion) overridePendingTransition(R.anim.anim_hold, R.anim.slide_out_right)
+        if (!closingBySwipe && !usesSettingsPageMotion) overridePendingTransition(R.anim.anim_hold, R.anim.slide_out_right)
     }
 
     private fun buildSections() {

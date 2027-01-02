@@ -1,5 +1,5 @@
 <resources>
-    <string name="sharing_category">Companion Category</string>
+    <string name="sharing_category">Kind</string>
     <string name="sharing_profile">Companion Profile</string>
     <string name="sharing_history">Shared History &amp; Lore</string>
     <string name="sharing_profile_hint">General traits or interests of this companion. This does not change their personality settings.</string>

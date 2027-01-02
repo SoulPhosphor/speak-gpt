@@ -112,6 +112,8 @@
         <item name="appLaunchScrimColor">@color/shadow</item>
         <item name="appChatSearchMatchColor">@color/chat_search_match</item>
         <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
+        <item name="appPendingSwipeAcceptColor">@color/pending_swipe_accept</item>
+        <item name="appPendingSwipeRejectColor">@color/pending_swipe_reject</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="android:statusBarColor">@color/window_background</item>
         <item name="android:windowLightStatusBar">false</item>
@@ -3088,13 +3090,13 @@
 
     <style name="Widget.App.Dropdown.Option" parent="">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">@dimen/dropdown_control_height</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dropdown_control_height</item>
         <item name="android:background">?attr/appDropdownBackgroundColor</item>
-        <item name="android:ellipsize">end</item>
         <item name="android:gravity">center_vertical|start</item>
-        <item name="android:maxLines">1</item>
         <item name="android:paddingStart">12dp</item>
         <item name="android:paddingEnd">38dp</item>
+        <item name="android:paddingVertical">8dp</item>
         <item name="android:textColor">?attr/appDropdownTextColor</item>
         <item name="android:textSize">@dimen/dropdown_value_text_size</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -3750,6 +3752,8 @@
         <item name="appLaunchScrimColor">@color/shadow</item>
         <item name="appChatSearchMatchColor">@color/chat_search_match</item>
         <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
+        <item name="appPendingSwipeAcceptColor">@color/pending_swipe_accept</item>
+        <item name="appPendingSwipeRejectColor">@color/pending_swipe_reject</item>
         <item name="android:windowAnimationStyle">@style/AssistantWindowAnimation</item>
         <item name="android:typeface">sans</item>
         <item name="android:fontFamily">?attr/appFontFamily</item>
@@ -4152,6 +4156,8 @@
         <item name="appLaunchScrimColor">@color/shadow</item>
         <item name="appChatSearchMatchColor">@color/chat_search_match</item>
         <item name="appChatSearchCurrentMatchColor">@color/chat_search_match_current</item>
+        <item name="appPendingSwipeAcceptColor">@color/pending_swipe_accept</item>
+        <item name="appPendingSwipeRejectColor">@color/pending_swipe_reject</item>
     </style>
 
     <!-- Image settings composition. Labels inherit exactly the toggle typography. -->

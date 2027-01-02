@@ -188,6 +188,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:clipToPadding="false"
+        android:descendantFocusability="afterDescendants"
         android:divider="@null"
         android:paddingVertical="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -211,4 +212,29 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/action_bar" />
+
+    <FrameLayout
+        android:id="@+id/panel_pending_expanded"
+        style="@style/Widget.App.Field.ExpandedPanel.Holder"
+        android:background="?attr/appPageBackgroundColor"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/action_bar">
+
+        <FrameLayout style="@style/Widget.App.Field.ExpandedPanel">
+            <EditText
+                android:id="@+id/field_pending_expanded"
+                style="@style/Widget.App.Field.ExpandedPanel.Input"
+                android:contentDescription="@string/mem_edit_label_content"
+                android:importantForAutofill="no" />
+
+            <ImageButton
+                android:id="@+id/btn_collapse_pending_expanded"
+                style="@style/Widget.App.Field.ExpandedPanel.Toggle" />
+        </FrameLayout>
+    </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

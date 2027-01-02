@@ -30,7 +30,6 @@ internal object CompanionSharingForm {
             AppDropdown.show(kind, labels, index) { applyChoice(value.copy(category = kinds[it])) }
         }
         text(R.id.sharing_description).setText(when {
-            defaults -> R.string.sharing_default_hint
             index == 1 -> R.string.sharing_profile_hint
             else -> R.string.sharing_history_hint
         })
@@ -43,8 +42,13 @@ internal object CompanionSharingForm {
         mode.setOnClickListener {
             AppDropdown.show(mode, choices, selected) { applyChoice(value.copy(audience = modes[it])) }
         }
-        text(R.id.sharing_explanation).setText(listOf(R.string.sharing_private_hint,
-            R.string.sharing_selected_hint, R.string.sharing_all_hint)[selected])
+        val audienceHint = listOf(R.string.sharing_private_hint,
+            R.string.sharing_selected_hint, R.string.sharing_all_hint)[selected]
+        text(R.id.sharing_available_subtitle).setText(if (defaults) R.string.sharing_default_hint else audienceHint)
+        text(R.id.sharing_explanation).apply {
+            isVisible = defaults
+            if (defaults) setText(audienceHint)
+        }
         root.findViewById<View>(R.id.sharing_selected_section).isVisible = selected == 1
         if (selected != 1) return
 

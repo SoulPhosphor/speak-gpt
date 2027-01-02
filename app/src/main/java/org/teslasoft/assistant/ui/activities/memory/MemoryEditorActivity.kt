@@ -103,6 +103,11 @@ class MemoryEditorActivity : SettingsPageActivity() {
     private var targetsHeading: TextView? = null
     private var chipsTargets: ChipGroup? = null
     private var dropdownTargets: TextView? = null
+    private var btnAddTarget: View? = null
+    private var stagedTargetKey: String? = null
+    private var stagedTargetUnlinked = false
+    private var tagEntry: MemoryTagEntry? = null
+    private var existingTags: List<String> = emptyList()
     private var btnSave: MaterialButton? = null
     private var btnAccept: MaterialButton? = null
     private var sectionLinkCard: View? = null
@@ -195,6 +200,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         targetsHeading = findViewById(R.id.text_targets_heading)
         chipsTargets = findViewById(R.id.chips_targets)
         dropdownTargets = findViewById(R.id.dropdown_targets)
+        btnAddTarget = findViewById(R.id.btn_add_target)
         btnSave = findViewById(R.id.btn_mem_save)
         btnAccept = findViewById(R.id.btn_mem_accept)
         sectionLinkCard = findViewById(R.id.section_link_card)
@@ -224,7 +230,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
         findViewById<View>(R.id.btn_info_importance)?.setOnClickListener {
             ParameterInfoDialog.show(this, getString(R.string.mem_info_importance_title), getString(R.string.mem_info_importance_body))
         }
-        dropdownTargets?.setOnClickListener { showTargetDropdown(it) }
+        dropdownTargets?.setOnClickListener { showTargetDropdown(it as TextView) }
+        btnAddTarget?.setOnClickListener { commitStagedTarget() }
         btnSave?.setOnClickListener { save(activate = false) }
         btnAccept?.setOnClickListener { save(activate = true) }
         btnHeaderSave?.setOnClickListener { save(activate = false) }
@@ -233,7 +240,9 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
         fieldContent?.doAfterTextChanged { refreshTokenMeter() }
         fieldContentExpanded?.doAfterTextChanged { refreshTokenMeter() }
-        findViewById<TextInputEditText>(R.id.field_mem_tags)?.doAfterTextChanged { refreshTokenMeter() }
+        tagEntry = MemoryTagEntry(findViewById(R.id.tag_entry_section), emptyList(), emptyList()) {
+            refreshTokenMeter()
+        }
 
         // Preset scope/target for a new memory opened from a scoped browser door.
         intent.getStringExtra("presetScope")?.takeIf { it in SCOPE_KEYS }?.let { currentScope = it }
@@ -280,6 +289,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 .forEach { loreCards.add(Triple(CardType.RP_CHARACTER, it.roleplayCharacterId, it.name)) }
             store.getPartyMembers(includeArchived = false)
                 .forEach { loreCards.add(Triple(CardType.PARTY_MEMBER, it.partyMemberId, it.name)) }
+            existingTags = MemoryTagEntry.loadExistingTags(store)
 
             val savedRecord = memoryId?.let { store.getMemory(it) }
             val stagedReview = savedRecord?.takeIf { it.status == "draft" }?.let {
@@ -290,12 +300,13 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 existing = record
                 val date = if (restoredDate == null) record?.importantDate else
                     org.teslasoft.assistant.preferences.memory.MemoryDate.decode(restoredDate?.getString("value"))
-                dateFields = MemoryDateFields(findViewById(R.id.md_root), date)
+                dateFields = MemoryDateFields(findViewById(R.id.md_root), date, supportFragmentManager, "editorDate")
+                tagEntry?.setAvailableTags(existingTags)
                 if (record != null) {
                     fieldTitle?.setText(record.title)
                     fieldVibe?.setText(record.vibe)
                     fieldContent?.setText(record.content)
-                    findViewById<TextInputEditText>(R.id.field_mem_tags)?.setText(tagsToText(record.tagsJson))
+                    tagEntry?.setTags(MemoryTagEntry.parseJson(record.tagsJson))
                     // Type is the user-owned type_id itself (source of truth),
                     // preserved verbatim — a custom Type survives an edit
                     // untouched (item 2). It changes only if the user picks a
@@ -551,6 +562,8 @@ class MemoryEditorActivity : SettingsPageActivity() {
                 // Targets belong to one category; switching clears them.
                 selectedTargets.clear()
                 roleplayUnlinked = false
+                stagedTargetKey = null
+                stagedTargetUnlinked = false
                 refreshScope()
             }
         }
@@ -558,11 +571,20 @@ class MemoryEditorActivity : SettingsPageActivity() {
 
     /* ------------------------------ targets ------------------------------ */
 
-    // Selected targets render as small-curve boxes (owner style: 5dp
-    // corners, never pills) with the × at the far right to remove; the
-    // ChipGroup container is kept only as the wrapping flow layout.
     private fun renderChips() {
-        dropdownTargets?.visibility = if (currentScope == "companion" && selectedTargets.isNotEmpty()) View.GONE else View.VISIBLE
+        val available = itemsForScope(currentScope).entries.filter { it.key !in selectedTargets }
+        val offerUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(currentScope) &&
+            selectedTargets.isEmpty() && !roleplayUnlinked
+        if (stagedTargetKey != null && available.none { it.key == stagedTargetKey }) stagedTargetKey = null
+        if (stagedTargetUnlinked && !offerUnlinked) stagedTargetUnlinked = false
+        dropdownTargets?.visibility = View.VISIBLE
+        dropdownTargets?.isEnabled = available.isNotEmpty() || offerUnlinked || currentScope == "project"
+        dropdownTargets?.text = when {
+            stagedTargetUnlinked -> getString(R.string.mem_target_unlinked)
+            stagedTargetKey != null -> itemsForScope(currentScope)[stagedTargetKey].orEmpty()
+            else -> getString(R.string.mem_dropdown_select)
+        }
+        btnAddTarget?.isEnabled = stagedTargetUnlinked || stagedTargetKey != null
         val section = findViewById<View>(R.id.sharing_section)
         if (currentScope == "companion") {
             sharing = sharing.copy(readers = sharing.readers - selectedTargets.keys)
@@ -570,29 +592,22 @@ class MemoryEditorActivity : SettingsPageActivity() {
         } else section.visibility = View.GONE
         val group = chipsTargets ?: return
         group.removeAllViews()
-        val pad = (10 * resources.displayMetrics.density).toInt()
-        fun addBox(label: String, onRemove: () -> Unit) {
-            val box = TextView(this).apply {
+        fun addChip(label: String, onRemove: () -> Unit) {
+            group.addView(org.teslasoft.assistant.ui.widgets.AppRemovableChip.create(this, group).apply {
                 text = label
-                androidx.core.widget.TextViewCompat.setTextAppearance(this, R.style.TextAppearance_App_BodyMedium)
-                setTextColor(com.google.android.material.color.MaterialColors.getColor(context, R.attr.appTitleTextColor, "appTitleTextColor"))
-                background = ResourcesCompat.getDrawable(resources, R.drawable.bg_dropdown_box, theme)
-                setPadding(pad, pad, pad, pad)
-                setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_close, 0)
-                compoundDrawablePadding = pad / 2
-                setOnClickListener { onRemove() }
-            }
-            group.addView(box)
+                isCloseIconVisible = true
+                setOnCloseIconClickListener { onRemove() }
+            })
         }
         if (selectedTargets.isEmpty() && roleplayUnlinked &&
             org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(currentScope)) {
-            addBox(getString(R.string.mem_target_unlinked)) {
+            addChip(getString(R.string.mem_target_unlinked)) {
                 roleplayUnlinked = false
                 renderChips()
             }
         } else {
             for ((id, name) in selectedTargets) {
-                addBox(name) {
+                addChip(name) {
                     selectedTargets.remove(id)
                     roleplayUnlinked = false
                     renderChips()
@@ -623,43 +638,60 @@ class MemoryEditorActivity : SettingsPageActivity() {
         }
     }
 
-    /** The boxed "Select" dropdown (owner rework): lists the not-yet-selected
-     *  targets for the current scope; picking one adds it as a ×-removable
-     *  box below. Projects keep their create-from-picker ability
-     *  (owner_approved_rules §4) as the dropdown's last entry. */
-    private fun showTargetDropdown(anchor: View) {
+    private fun commitStagedTarget() {
+        when {
+            stagedTargetUnlinked -> {
+                roleplayUnlinked = true
+                stagedTargetUnlinked = false
+                stagedTargetKey = null
+                renderChips()
+            }
+            stagedTargetKey != null -> {
+                val id = stagedTargetKey ?: return
+                val name = itemsForScope(currentScope)[id] ?: return
+                roleplayUnlinked = false
+                selectedTargets[id] = name
+                stagedTargetKey = null
+                stagedTargetUnlinked = false
+                renderChips()
+            }
+        }
+    }
+
+    /** The canonical target dropdown: stages a target for the Add button,
+     *  allowing multiple companions or targets to be added as removable chips.
+     *  Projects keep their create-from-picker ability as the last entry. */
+    private fun showTargetDropdown(anchor: TextView) {
         val items = itemsForScope(currentScope)
-        if (currentScope == "companion" && selectedTargets.isNotEmpty()) return
         val available = items.entries.filter { it.key !in selectedTargets }
         val offerUnlinked = org.teslasoft.assistant.preferences.memory.MemoryTargetRules.isRoleplayScope(currentScope) &&
             selectedTargets.isEmpty() && !roleplayUnlinked
-        val menu = android.widget.PopupMenu(this, anchor)
-        val unlinkedMenuId = -1
-        if (offerUnlinked) {
-            menu.menu.add(0, unlinkedMenuId, 0, getString(R.string.mem_target_unlinked))
-        }
-        val orderOffset = if (offerUnlinked) 1 else 0
-        available.forEachIndexed { i, entry -> menu.menu.add(0, i, i + orderOffset, entry.value) }
-        val newProjectId = available.size
-        if (currentScope == "project") {
-            menu.menu.add(0, newProjectId, newProjectId + orderOffset, getString(R.string.mem_edit_new_project))
-        }
-        if (menu.menu.size() == 0) return
-        menu.setOnMenuItemClickListener { item ->
-            if (offerUnlinked && item.itemId == unlinkedMenuId) {
-                roleplayUnlinked = true
-                renderChips()
-            } else if (currentScope == "project" && item.itemId == newProjectId) {
-                showNewProjectDialog()
-            } else {
-                val entry = available[item.itemId]
-                roleplayUnlinked = false
-                selectedTargets[entry.key] = entry.value
-                renderChips()
+        val labels = (if (offerUnlinked) listOf(getString(R.string.mem_target_unlinked)) else emptyList()) +
+            available.map { it.value } +
+            if (currentScope == "project") listOf(getString(R.string.mem_edit_new_project)) else emptyList()
+        if (labels.isEmpty()) return
+        val selectedIndex = when {
+            stagedTargetUnlinked && offerUnlinked -> 0
+            stagedTargetKey != null -> {
+                val idx = available.indexOfFirst { it.key == stagedTargetKey }
+                if (idx >= 0) idx + if (offerUnlinked) 1 else 0 else -1
             }
-            true
+            else -> -1
         }
-        menu.show()
+        AppDropdown.show(anchor, labels, selectedIndex) { which ->
+            val offset = if (offerUnlinked) 1 else 0
+            if (offerUnlinked && which == 0) {
+                stagedTargetUnlinked = true
+                stagedTargetKey = null
+                renderChips()
+            } else if (which - offset < available.size) {
+                stagedTargetUnlinked = false
+                stagedTargetKey = available[which - offset].key
+                renderChips()
+            } else if (currentScope == "project") {
+                showNewProjectDialog()
+            }
+        }
     }
 
     private fun showNewProjectDialog() {
@@ -748,7 +780,7 @@ class MemoryEditorActivity : SettingsPageActivity() {
         // The user-owned Type id is the source of truth and is saved verbatim
         // (a custom Type survives an edit — item 2).
         val typeId = currentTypeId
-        val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
+        val tagsJson = tagEntry?.tagsJson() ?: "[]"
         val targets = selectedTargets.keys.toList()
         if (currentScope == "companion" && targets.isEmpty()) {
             btnHeaderSave?.let { SaveIconFlash.flashError(it) }
@@ -944,23 +976,10 @@ class MemoryEditorActivity : SettingsPageActivity() {
     }
 
     private fun refreshTokenMeter() {
-        val tagsJson = textToTagsJson(findViewById<TextInputEditText>(R.id.field_mem_tags)?.text?.toString().orEmpty())
+        val tagsJson = tagEntry?.tagsJson() ?: "[]"
         tokenMeter?.refresh(MemoryTokenBudget.Input.forEdit(
             existing, activeContentField()?.text?.toString().orEmpty(), tagsJson
         ))
-    }
-
-    /* ------------------------------ tags ------------------------------ */
-
-    private fun tagsToText(tagsJson: String): String = try {
-        val arr = JSONArray(tagsJson)
-        (0 until arr.length()).joinToString(", ") { arr.getString(it) }
-    } catch (_: Exception) { "" }
-
-    private fun textToTagsJson(text: String): String {
-        val arr = JSONArray()
-        text.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { arr.put(it) }
-        return arr.toString()
     }
 
     /* ------------------------------ off-thread ------------------------------ */
